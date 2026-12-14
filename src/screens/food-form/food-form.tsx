@@ -73,6 +73,8 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
         carbs: numbers.carbs ?? 0,
         fat: numbers.fat ?? 0,
         barcode,
+        packSize: food?.packSize ?? null,
+        keepAtLeast: food?.keepAtLeast ?? 1,
       },
       {
         onSuccess: (saved) =>

@@ -11,7 +11,7 @@ import {
 import type { Entry, Food, Meal } from '@/lib/types'
 
 function food(id: string, name: string, unit: Food['unit'] = 'g'): Food {
-  return { id, name, unit, pieceName: null, barcode: null, kcal: 100, protein: 1, carbs: 1, fat: 1 }
+  return { id, name, unit, pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, kcal: 100, protein: 1, carbs: 1, fat: 1 }
 }
 
 const rice = food('rice', 'Rice, cooked')

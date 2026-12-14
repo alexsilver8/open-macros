@@ -23,7 +23,7 @@ Demo mode keeps sample data in your browser. Nothing is sent anywhere.
 
 You need a free [Supabase](https://supabase.com) project and a Google Cloud project for the sign-in.
 
-1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
+1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql) and [`0003_stock.sql`](supabase/migrations/0003_stock.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
 2. **Google sign-in key.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent screen (External, Testing, with your Gmail as a test user), then create an OAuth client ID of type **Web application**:
    - Authorized JavaScript origins: `https://open-macros.vercel.app` and `http://localhost:5173`
    - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
