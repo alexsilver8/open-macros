@@ -1,4 +1,4 @@
-import type { Per100g } from '@/lib/off'
+import type { PackSize, Per100g } from '@/lib/off'
 import type { Food } from '@/lib/types'
 
 /** What a barcode scan fills in on a new food. */
@@ -8,6 +8,7 @@ export interface FoodPrefill {
   found: boolean
   name?: string
   per100g?: Per100g
+  pack?: PackSize
 }
 
 export interface FoodFormBodyProps {
@@ -25,4 +26,5 @@ export interface FoodFormErrors {
   protein?: string
   carbs?: string
   fat?: string
+  packSize?: string
 }
