@@ -1,7 +1,7 @@
 // GET /api/food?barcode=5000159407236
 // Looks a barcode up in Open Food Facts. It runs on Vercel rather than in the
 // browser so every request carries this app's User-Agent, as Open Food Facts asks.
-import { OFF_FIELDS, parseOffProduct } from '../src/lib/off'
+import { OFF_FIELDS, parseOffProduct } from '../src/lib/off.js'
 
 const USER_AGENT = 'open-macros/1.1 (https://github.com/alexsilver8/open-macros)'
 
