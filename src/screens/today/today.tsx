@@ -7,6 +7,7 @@ import { Ring } from '@/components/ring/ring'
 import { RoundButton } from '@/components/round-button/round-button'
 import { TopBar } from '@/components/top-bar/top-bar'
 import { useDayEntries, useFoods, useSaveMeal, useTargets } from '@/lib/data/queries'
+import { useCountUp } from '@/lib/motion'
 import { addDays, dayTitle, daySubtitle, toDayKey, toTimeValue } from '@/lib/dates'
 import { mealItemsFromEntries } from '@/lib/library'
 import {
@@ -33,6 +34,7 @@ import type {
 
 function CalorieCard({ eaten, target }: CalorieCardProps) {
   const left = target - eaten.kcal
+  const shownLeft = useCountUp(left)
   return (
     <section className="mx-5 mt-2 flex flex-col items-center rounded-3xl bg-card p-5">
       <Ring
@@ -43,7 +45,7 @@ function CalorieCard({ eaten, target }: CalorieCardProps) {
         label={`${formatKcal(eaten.kcal)} of ${formatKcal(target)} kcal eaten`}
       >
         <span className="font-display text-[44px] leading-none font-semibold">
-          {formatKcal(Math.abs(left))}
+          {formatKcal(Math.abs(shownLeft))}
         </span>
         <span className="mt-1.5 text-[13px] text-muted">{left >= 0 ? 'kcal left' : 'kcal over'}</span>
       </Ring>
@@ -56,6 +58,7 @@ function CalorieCard({ eaten, target }: CalorieCardProps) {
 
 function MacroCard({ label, left, eaten, target, colorClass }: MacroCardProps) {
   const over = left < 0
+  const shownLeft = useCountUp(left)
   return (
     <div className="flex flex-col items-center rounded-[20px] bg-card px-2 py-3.5">
       <Ring
@@ -65,7 +68,7 @@ function MacroCard({ label, left, eaten, target, colorClass }: MacroCardProps) {
         colorClass={colorClass}
         label={`${formatGrams(eaten)} of ${formatGrams(target)} g ${label.toLowerCase()} eaten`}
       >
-        <span className="text-sm font-semibold">{formatGrams(Math.abs(left))}g</span>
+        <span className="text-sm font-semibold">{formatGrams(Math.abs(shownLeft))}g</span>
       </Ring>
       <span className="mt-1.5 text-xs text-muted">
         {label} {over ? 'over' : 'left'}
@@ -82,9 +85,11 @@ function entryDetail(entry: Entry): string {
   return `${toTimeValue(new Date(entry.eatenAt))} · ${what} · P ${formatGrams(m.protein)} C ${formatGrams(m.carbs)} F ${formatGrams(m.fat)}`
 }
 
-function EntryRow({ entry, onOpen }: EntryRowProps) {
+const stagger = (index: number) => ({ animationDelay: `${Math.min(index, 10) * 35}ms` })
+
+function EntryRow({ entry, index, onOpen }: EntryRowProps) {
   return (
-    <li className="border-b border-line last:border-0">
+    <li className="animate-row-in border-b border-line last:border-0" style={stagger(index)}>
       <button
         type="button"
         onClick={() => onOpen(entry)}
@@ -103,9 +108,9 @@ function EntryRow({ entry, onOpen }: EntryRowProps) {
   )
 }
 
-function SelectRow({ entry, selected, onToggle }: SelectRowProps) {
+function SelectRow({ entry, index, selected, onToggle }: SelectRowProps) {
   return (
-    <li className="border-b border-line last:border-0">
+    <li className="animate-row-in border-b border-line last:border-0" style={stagger(index)}>
       <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
         <input
           type="checkbox"
@@ -117,7 +122,11 @@ function SelectRow({ entry, selected, onToggle }: SelectRowProps) {
           aria-hidden="true"
           className={`flex size-6 shrink-0 items-center justify-center rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-brand ${selected ? 'bg-brand-fill text-white' : 'border-[1.5px] border-field'}`}
         >
-          {selected && <Icon name="check" size={16} />}
+          {selected && (
+            <span className="animate-pop">
+              <Icon name="check" size={16} />
+            </span>
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-medium">{entry.name}</span>
@@ -204,7 +213,7 @@ export function Today() {
     if (next > toDayKey(now)) return
     setSelecting(false)
     setSelected(new Set())
-    navigate(todayPath(next, now), { replace: true })
+    navigate(todayPath(next, now), { replace: true, viewTransition: true })
   }
 
   const toggle = (id: string) =>
@@ -312,11 +321,17 @@ export function Today() {
           </div>
         ) : (
           <ul className="overflow-hidden rounded-[20px] bg-card">
-            {list.map((entry) =>
+            {list.map((entry, index) =>
               selecting ? (
-                <SelectRow key={entry.id} entry={entry} selected={selected.has(entry.id)} onToggle={toggle} />
+                <SelectRow
+                  key={entry.id}
+                  entry={entry}
+                  index={index}
+                  selected={selected.has(entry.id)}
+                  onToggle={toggle}
+                />
               ) : (
-                <EntryRow key={entry.id} entry={entry} onOpen={setEditing} />
+                <EntryRow key={entry.id} entry={entry} index={index} onOpen={setEditing} />
               ),
             )}
           </ul>
@@ -339,13 +354,17 @@ export function Today() {
       ) : (
         <div className="fixed inset-x-0 bottom-0 z-10 bg-ground">
           <div className="mx-auto max-w-md px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
-            <Link
-              to={searchPath(day, {}, now)}
-              className="flex h-[52px] items-center gap-2.5 rounded-full border border-field bg-card px-[18px] text-[15px] text-muted"
-            >
-              <Icon name="search" className="text-ink" />
-              Search your foods and meals
-            </Link>
+            <div className="flex h-[52px] items-center rounded-full border border-field bg-card pr-1 pl-[18px]">
+              <Link
+                to={searchPath(day, {}, now)}
+                viewTransition
+                className="flex h-full flex-1 items-center gap-2.5 text-[15px] text-muted"
+              >
+                <Icon name="search" className="text-ink" />
+                Search your foods and meals
+              </Link>
+              <RoundButton label="Scan a barcode" icon="barcode" tone="plain" to={searchPath(day, { scan: '1' }, now)} />
+            </div>
           </div>
         </div>
       )}

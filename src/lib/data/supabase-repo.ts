@@ -7,6 +7,8 @@ interface FoodRow {
   name: string
   unit: Food['unit']
   piece_name: string | null
+  /** Missing until the v1.1 database update has run. */
+  barcode?: string | null
   kcal: number
   protein: number
   carbs: number
@@ -28,7 +30,8 @@ interface EntryRow {
   items: EntryItem[]
 }
 
-const FOOD_COLUMNS = 'id, name, unit, piece_name, kcal, protein, carbs, fat'
+// `*` rather than a column list, so foods still load before the barcode column exists.
+const FOOD_COLUMNS = '*'
 const MEAL_COLUMNS = 'id, name, items'
 const ENTRY_COLUMNS = 'id, eaten_at, name, kind, meal_id, items'
 
@@ -38,6 +41,7 @@ function toFood(row: FoodRow): Food {
     name: row.name,
     unit: row.unit,
     pieceName: row.piece_name,
+    barcode: row.barcode ?? null,
     kcal: Number(row.kcal),
     protein: Number(row.protein),
     carbs: Number(row.carbs),
@@ -117,6 +121,8 @@ export function supabaseRepo(db: SupabaseClient): Repo {
         carbs: food.carbs,
         fat: food.fat,
         updated_at: new Date().toISOString(),
+        // Only sent when there is one, so saving works before the barcode column exists.
+        ...(food.barcode ? { barcode: food.barcode } : {}),
       }
       const query = food.id
         ? db.from('foods').update(row).eq('id', food.id)

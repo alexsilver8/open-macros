@@ -16,6 +16,8 @@ export interface Food extends Macros {
   unit: Unit
   /** What one piece is called, such as "scoop". Only used when `unit` is `piece`. */
   pieceName: string | null
+  /** The product's barcode, normalised by `normalizeBarcode`, when it came from a scan. */
+  barcode: string | null
 }
 
 export type FoodDraft = Omit<Food, 'id'> & { id?: string }

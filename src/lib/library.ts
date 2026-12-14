@@ -88,6 +88,11 @@ export function lastAmount(entries: Entry[], food: Food): number {
   return best?.amount ?? (food.unit === 'g' ? 100 : 1)
 }
 
+/** The food in your library with this barcode, if you've saved one. */
+export function findByBarcode(foods: Food[], barcode: string): Food | undefined {
+  return foods.find((food) => food.barcode === barcode)
+}
+
 /** Each saved meal item with its food, skipping foods that have since been deleted. */
 export function mealFoods(meal: Meal, foods: Food[]): { food: Food; amount: number }[] {
   const byId = new Map(foods.map((f) => [f.id, f]))

@@ -8,10 +8,13 @@ import { mealFoods } from '@/lib/library'
 import { addMacros, formatKcal, macrosFor, pieceLabel, ZERO } from '@/lib/macros'
 import type { LibraryRowProps, LibraryTab } from '@/screens/library/library.types'
 
-function LibraryRow({ to, title, detail }: LibraryRowProps) {
+function LibraryRow({ index, to, title, detail }: LibraryRowProps) {
   return (
-    <li className="border-b border-line last:border-0">
-      <Link to={to} className="flex items-center justify-between gap-3 px-4 py-2.5 active:bg-soft">
+    <li
+      className="animate-row-in border-b border-line last:border-0"
+      style={{ animationDelay: `${Math.min(index, 10) * 30}ms` }}
+    >
+      <Link to={to} viewTransition className="flex items-center justify-between gap-3 px-4 py-2.5 active:bg-soft">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-[15px] font-medium">{title}</span>
           <span className="truncate text-xs text-muted">{detail}</span>
@@ -67,8 +70,9 @@ export function Library() {
             </div>
           ) : (
             <ul className="overflow-hidden rounded-[20px] bg-card">
-              {foodList.map((food) => (
+              {foodList.map((food, index) => (
                 <LibraryRow
+                  index={index}
                   key={food.id}
                   to={`/library/foods/${food.id}`}
                   title={food.name}
@@ -86,11 +90,12 @@ export function Library() {
           </div>
         ) : (
           <ul className="overflow-hidden rounded-[20px] bg-card">
-            {mealList.map((meal) => {
+            {mealList.map((meal, index) => {
               const parts = mealFoods(meal, foodList)
               const kcal = parts.map(({ food, amount }) => macrosFor(food, food.unit, amount)).reduce(addMacros, ZERO).kcal
               return (
                 <LibraryRow
+                  index={index}
                   key={meal.id}
                   to={`/library/meals/${meal.id}`}
                   title={meal.name}

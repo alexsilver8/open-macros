@@ -15,11 +15,14 @@ export interface CalorieCardProps {
 
 export interface EntryRowProps {
   entry: Entry
+  /** Position in the list, to stagger the rows as they ease in. */
+  index: number
   onOpen: (entry: Entry) => void
 }
 
 export interface SelectRowProps {
   entry: Entry
+  index: number
   selected: boolean
   onToggle: (id: string) => void
 }

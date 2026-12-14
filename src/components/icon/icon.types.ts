@@ -8,6 +8,7 @@ export type IconName =
   | 'minus'
   | 'x'
   | 'check'
+  | 'barcode'
 
 export interface IconProps {
   name: IconName

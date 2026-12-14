@@ -3,6 +3,7 @@ import { MacroSummary } from '@/components/macro-summary/macro-summary'
 import { PrimaryButton } from '@/components/primary-button/primary-button'
 import { RoundButton } from '@/components/round-button/round-button'
 import { Sheet } from '@/components/sheet/sheet'
+import type { CloseSheet } from '@/components/sheet/sheet.types'
 import { Stepper } from '@/components/stepper/stepper'
 import { useDeleteEntry, useSaveEntry } from '@/lib/data/queries'
 import { atTime, defaultTime, toTimeValue } from '@/lib/dates'
@@ -26,7 +27,7 @@ export function LogFoodSheet({ item, day, entry, onClose, onDone }: LogFoodSheet
   const unitLabel = item.unit === 'g' ? 'g' : pieceLabel(item.pieceName, parsed ?? 0)
   const per = item.unit === 'g' ? 'Per 100 g' : `Per ${pieceLabel(item.pieceName, 1)}`
 
-  const submit = () => {
+  const submit = (close: CloseSheet) => {
     if (parsed === null || parsed === 0) {
       setError('Enter an amount')
       return
@@ -41,24 +42,26 @@ export function LogFoodSheet({ item, day, entry, onClose, onDone }: LogFoodSheet
         mealId: null,
         items: [{ ...item, amount: parsed }],
       },
-      { onSuccess: onDone, onError: () => setError('Couldn’t save. Check your connection and try again.') },
+      { onSuccess: () => close(onDone), onError: () => setError('Couldn’t save. Check your connection and try again.') },
     )
   }
 
-  const deleteEntry = () => {
+  const deleteEntry = (close: CloseSheet) => {
     if (!entry) return
     if (!confirmDelete) {
       setConfirmDelete(true)
       return
     }
     remove.mutate(entry.id, {
-      onSuccess: onDone,
+      onSuccess: () => close(onDone),
       onError: () => setError('Couldn’t delete. Check your connection and try again.'),
     })
   }
 
   return (
     <Sheet labelledBy={titleId} onClose={onClose}>
+      {(close) => (
+      <>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id={titleId} className="text-[22px] font-semibold">
@@ -69,7 +72,7 @@ export function LogFoodSheet({ item, day, entry, onClose, onDone }: LogFoodSheet
             {formatGrams(item.per.carbs)} F {formatGrams(item.per.fat)}
           </p>
         </div>
-        <RoundButton label="Close" icon="x" tone="soft" onClick={onClose} />
+        <RoundButton label="Close" icon="x" tone="soft" onClick={() => close()} />
       </div>
 
       <Stepper
@@ -102,13 +105,15 @@ export function LogFoodSheet({ item, day, entry, onClose, onDone }: LogFoodSheet
         </p>
       )}
 
-      <PrimaryButton onClick={submit} busy={save.isPending}>
+      <PrimaryButton onClick={() => submit(close)} busy={save.isPending}>
         {entry ? 'Save' : `Log ${formatKcal(macros.kcal)} kcal`}
       </PrimaryButton>
       {entry && (
-        <PrimaryButton tone="danger" onClick={deleteEntry} busy={remove.isPending}>
+        <PrimaryButton tone="danger" onClick={() => deleteEntry(close)} busy={remove.isPending}>
           {confirmDelete ? 'Tap again to delete' : 'Delete'}
         </PrimaryButton>
+      )}
+      </>
       )}
     </Sheet>
   )

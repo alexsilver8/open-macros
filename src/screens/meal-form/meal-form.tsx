@@ -42,7 +42,7 @@ function MealFormBody({ meal, foods }: MealFormBodyProps) {
     save.mutate(
       { id: meal.id, name, items },
       {
-        onSuccess: () => navigate('/library?tab=meals', { replace: true }),
+        onSuccess: () => navigate('/library?tab=meals', { replace: true, viewTransition: true }),
         onError: () => setError('Couldn’t save. Check your connection and try again.'),
       },
     )
@@ -54,7 +54,7 @@ function MealFormBody({ meal, foods }: MealFormBodyProps) {
       return
     }
     remove.mutate(meal.id, {
-      onSuccess: () => navigate('/library?tab=meals', { replace: true }),
+      onSuccess: () => navigate('/library?tab=meals', { replace: true, viewTransition: true }),
       onError: () => setError('Couldn’t delete. Check your connection and try again.'),
     })
   }

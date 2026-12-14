@@ -110,6 +110,9 @@ export function memoryRepo(): Repo {
     },
     async saveFood(draft) {
       const food: Food = { ...draft, id: draft.id ?? newId(), name: draft.name.trim() }
+      if (food.barcode && state.foods.some((f) => f.barcode === food.barcode && f.id !== food.id)) {
+        throw new Error('duplicate key value violates unique constraint "foods_user_barcode_idx"')
+      }
       save({ ...state, foods: [...state.foods.filter((f) => f.id !== food.id), food] })
       return food
     },

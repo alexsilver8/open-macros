@@ -3,6 +3,7 @@ import { MacroSummary } from '@/components/macro-summary/macro-summary'
 import { PrimaryButton } from '@/components/primary-button/primary-button'
 import { RoundButton } from '@/components/round-button/round-button'
 import { Sheet } from '@/components/sheet/sheet'
+import type { CloseSheet } from '@/components/sheet/sheet.types'
 import { Stepper } from '@/components/stepper/stepper'
 import { useDeleteEntry, useSaveEntry } from '@/lib/data/queries'
 import { atTime, defaultTime, toTimeValue } from '@/lib/dates'
@@ -26,7 +27,7 @@ export function LogMealSheet({ name, mealId, items, savedAmounts, day, entry, on
     .map((item, i) => macrosFor(item.per, item.unit, parsed[i]))
     .reduce(addMacros, ZERO)
 
-  const submit = () => {
+  const submit = (close: CloseSheet) => {
     const kept = items.map((item, i) => ({ ...item, amount: parsed[i] })).filter((item) => item.amount > 0)
     if (kept.length === 0) {
       setError('Add an amount to at least one food')
@@ -35,24 +36,26 @@ export function LogMealSheet({ name, mealId, items, savedAmounts, day, entry, on
     setError(null)
     save.mutate(
       { id: entry?.id, eatenAt: atTime(day, time), name, kind: 'meal', mealId, items: kept },
-      { onSuccess: onDone, onError: () => setError('Couldn’t save. Check your connection and try again.') },
+      { onSuccess: () => close(onDone), onError: () => setError('Couldn’t save. Check your connection and try again.') },
     )
   }
 
-  const deleteEntry = () => {
+  const deleteEntry = (close: CloseSheet) => {
     if (!entry) return
     if (!confirmDelete) {
       setConfirmDelete(true)
       return
     }
     remove.mutate(entry.id, {
-      onSuccess: onDone,
+      onSuccess: () => close(onDone),
       onError: () => setError('Couldn’t delete. Check your connection and try again.'),
     })
   }
 
   return (
     <Sheet labelledBy={titleId} onClose={onClose}>
+      {(close) => (
+      <>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id={titleId} className="text-[22px] font-semibold">
@@ -62,7 +65,7 @@ export function LogMealSheet({ name, mealId, items, savedAmounts, day, entry, on
             {entry ? 'Logged meal' : 'Saved meal'} · change any amount for {entry ? 'this entry' : 'today'}
           </p>
         </div>
-        <RoundButton label="Close" icon="x" tone="soft" onClick={onClose} />
+        <RoundButton label="Close" icon="x" tone="soft" onClick={() => close()} />
       </div>
 
       <ul className="flex flex-col">
@@ -118,13 +121,15 @@ export function LogMealSheet({ name, mealId, items, savedAmounts, day, entry, on
         </p>
       )}
 
-      <PrimaryButton onClick={submit} busy={save.isPending}>
+      <PrimaryButton onClick={() => submit(close)} busy={save.isPending}>
         {entry ? 'Save' : `Log ${formatKcal(total.kcal)} kcal`}
       </PrimaryButton>
       {entry && (
-        <PrimaryButton tone="danger" onClick={deleteEntry} busy={remove.isPending}>
+        <PrimaryButton tone="danger" onClick={() => deleteEntry(close)} busy={remove.isPending}>
           {confirmDelete ? 'Tap again to delete' : 'Delete'}
         </PrimaryButton>
+      )}
+      </>
       )}
     </Sheet>
   )

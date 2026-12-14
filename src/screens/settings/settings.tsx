@@ -107,7 +107,7 @@ export function Settings() {
   const logOut = async () => {
     await signOut()
     client.clear()
-    navigate('/login', { replace: true })
+    navigate('/login', { replace: true, viewTransition: true })
   }
 
   return (

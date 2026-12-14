@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Field } from '@/components/field/field'
 import { PrimaryButton } from '@/components/primary-button/primary-button'
 import { RoundButton } from '@/components/round-button/round-button'
@@ -10,20 +10,34 @@ import { dayFromParams, searchPath } from '@/lib/routes'
 import { formatKcal, kcalFromMacros, labelLooksOff, pieceLabel } from '@/lib/macros'
 import { parseAmount, toInputValue } from '@/lib/numbers'
 import type { Unit } from '@/lib/types'
-import type { FoodFormBodyProps, FoodFormErrors } from '@/screens/food-form/food-form.types'
+import type { FoodFormBodyProps, FoodFormErrors, FoodPrefill } from '@/screens/food-form/food-form.types'
 
-function FoodFormBody({ food, initialName, logDay }: FoodFormBodyProps) {
+const fromScan = (value: number | null | undefined) => (value === null || value === undefined ? '' : toInputValue(value))
+
+/** A friendlier message for the errors people can do something about. */
+function saveErrorMessage(error: Error): string {
+  if (/foods_user_barcode_idx|duplicate key/i.test(error.message)) {
+    return 'You already have a food with this barcode. Find it in Library.'
+  }
+  if (/barcode/i.test(error.message)) {
+    return 'Barcodes need the v1.1 database update. Run it, then save again.'
+  }
+  return 'Couldn’t save. Check your connection and try again.'
+}
+
+function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps) {
   const navigate = useNavigate()
   const save = useSaveFood()
   const remove = useDeleteFood()
 
-  const [name, setName] = useState(food?.name ?? initialName)
+  const [name, setName] = useState(food?.name ?? prefill?.name ?? initialName)
   const [unit, setUnit] = useState<Unit>(food?.unit ?? 'g')
   const [pieceName, setPieceName] = useState(food?.pieceName ?? '')
-  const [kcal, setKcal] = useState(food ? toInputValue(food.kcal) : '')
-  const [protein, setProtein] = useState(food ? toInputValue(food.protein) : '')
-  const [carbs, setCarbs] = useState(food ? toInputValue(food.carbs) : '')
-  const [fat, setFat] = useState(food ? toInputValue(food.fat) : '')
+  const [kcal, setKcal] = useState(food ? toInputValue(food.kcal) : fromScan(prefill?.per100g?.kcal))
+  const [protein, setProtein] = useState(food ? toInputValue(food.protein) : fromScan(prefill?.per100g?.protein))
+  const [carbs, setCarbs] = useState(food ? toInputValue(food.carbs) : fromScan(prefill?.per100g?.carbs))
+  const [fat, setFat] = useState(food ? toInputValue(food.fat) : fromScan(prefill?.per100g?.fat))
+  const [barcode, setBarcode] = useState(food?.barcode ?? prefill?.barcode ?? null)
   const [errors, setErrors] = useState<FoodFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -58,11 +72,12 @@ function FoodFormBody({ food, initialName, logDay }: FoodFormBodyProps) {
         protein: numbers.protein ?? 0,
         carbs: numbers.carbs ?? 0,
         fat: numbers.fat ?? 0,
+        barcode,
       },
       {
         onSuccess: (saved) =>
-          navigate(logDay ? searchPath(logDay, { log: saved.id }) : '/library', { replace: true }),
-        onError: () => setSaveError('Couldn’t save. Check your connection and try again.'),
+          navigate(logDay ? searchPath(logDay, { log: saved.id }) : '/library', { replace: true, viewTransition: true }),
+        onError: (error) => setSaveError(saveErrorMessage(error)),
       },
     )
   }
@@ -74,7 +89,7 @@ function FoodFormBody({ food, initialName, logDay }: FoodFormBodyProps) {
       return
     }
     remove.mutate(food.id, {
-      onSuccess: () => navigate('/library', { replace: true }),
+      onSuccess: () => navigate('/library', { replace: true, viewTransition: true }),
       onError: () => setSaveError('Couldn’t delete. Check your connection and try again.'),
     })
   }
@@ -93,6 +108,13 @@ function FoodFormBody({ food, initialName, logDay }: FoodFormBodyProps) {
         }}
         className="mx-5 mt-3 flex flex-col gap-5"
       >
+        {prefill && (
+          <p role="status" className="rounded-2xl bg-card px-4 py-3 text-[13px] text-muted">
+            {prefill.found
+              ? 'Filled in from Open Food Facts. Check it against the label before saving.'
+              : 'This barcode isn’t in Open Food Facts yet. Type the numbers from the label.'}
+          </p>
+        )}
         <Field
           label="Name"
           value={name}
@@ -145,6 +167,17 @@ function FoodFormBody({ food, initialName, logDay }: FoodFormBodyProps) {
           )}
         </div>
 
+        {barcode && (
+          <div className="flex items-center justify-between rounded-2xl bg-card px-4 py-2">
+            <span className="text-[13px] text-muted">
+              Barcode <span className="text-ink">{barcode}</span>
+            </span>
+            <button type="button" onClick={() => setBarcode(null)} className="h-11 text-[13px] font-medium text-danger">
+              Remove
+            </button>
+          </div>
+        )}
+
         {saveError && (
           <p role="alert" className="text-center text-[13px] text-danger">
             {saveError}
@@ -171,8 +204,10 @@ export function FoodForm() {
   const [params] = useSearchParams()
   const foods = useFoods()
   const logDay = params.get('log') === '1' ? dayFromParams(params) : null
+  const location = useLocation()
+  const prefill = (location.state as { prefill?: FoodPrefill } | null)?.prefill
 
-  if (!id) return <FoodFormBody initialName={params.get('name') ?? ''} logDay={logDay} />
+  if (!id) return <FoodFormBody prefill={prefill} initialName={params.get('name') ?? ''} logDay={logDay} />
 
   if (foods.isPending) return null
   const food = foods.data?.find((f) => f.id === id)

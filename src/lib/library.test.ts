@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toEntryItem } from '@/lib/macros'
 import {
+  findByBarcode,
   lastAmount,
   mealFoods,
   mealItemsFromEntries,
@@ -10,7 +11,7 @@ import {
 import type { Entry, Food, Meal } from '@/lib/types'
 
 function food(id: string, name: string, unit: Food['unit'] = 'g'): Food {
-  return { id, name, unit, pieceName: null, kcal: 100, protein: 1, carbs: 1, fat: 1 }
+  return { id, name, unit, pieceName: null, barcode: null, kcal: 100, protein: 1, carbs: 1, fat: 1 }
 }
 
 const rice = food('rice', 'Rice, cooked')
@@ -139,5 +140,13 @@ describe('saving a meal from ticked entries', () => {
   it('skips deleted foods when a saved meal is used', () => {
     const meal: Meal = { id: 'm', name: 'm', items: [{ foodId: 'gone', amount: 1 }, { foodId: 'rice', amount: 100 }] }
     expect(mealFoods(meal, foods).map((i) => i.food.id)).toEqual(['rice'])
+  })
+})
+
+describe('findByBarcode', () => {
+  it('finds the saved food with that barcode', () => {
+    const yogurt = { ...food('yogurt', 'Greek yogurt'), barcode: '5000159407236' }
+    expect(findByBarcode([rice, yogurt], '5000159407236')?.id).toBe('yogurt')
+    expect(findByBarcode([rice, yogurt], '0000000000000')).toBeUndefined()
   })
 })
