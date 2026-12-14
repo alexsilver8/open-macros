@@ -26,3 +26,8 @@ export function searchPath(day: DayKey, extra: Record<string, string> = {}, now 
 export function newFoodPath(day: DayKey, name: string, now = new Date()): string {
   return withDay('/library/foods/new', day, name ? { log: '1', name } : { log: '1' }, now)
 }
+
+/** The Stock screen, with the Add stock sheet open for a food when `addFoodId` is set. */
+export function stockPath(addFoodId?: string): string {
+  return addFoodId ? `/stock?add=${encodeURIComponent(addFoodId)}` : '/stock'
+}

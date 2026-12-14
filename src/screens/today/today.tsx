@@ -6,7 +6,7 @@ import { PrimaryButton } from '@/components/primary-button/primary-button'
 import { Ring } from '@/components/ring/ring'
 import { RoundButton } from '@/components/round-button/round-button'
 import { TopBar } from '@/components/top-bar/top-bar'
-import { useDayEntries, useFoods, useSaveMeal, useTargets } from '@/lib/data/queries'
+import { useDayEntries, useFoods, useSaveMeal, useStock, useTargets } from '@/lib/data/queries'
 import { useCountUp } from '@/lib/motion'
 import { addDays, dayTitle, daySubtitle, toDayKey, toTimeValue } from '@/lib/dates'
 import { mealItemsFromEntries } from '@/lib/library'
@@ -20,6 +20,7 @@ import {
   remaining,
 } from '@/lib/macros'
 import { dayFromParams, searchPath, todayPath } from '@/lib/routes'
+import { expiringSoon, expiryLabel, stockGroups } from '@/lib/stock'
 import { useNow } from '@/lib/use-now'
 import type { Entry } from '@/lib/types'
 import { LogFoodSheet } from '@/screens/log-food-sheet/log-food-sheet'
@@ -52,6 +53,67 @@ function CalorieCard({ eaten, target }: CalorieCardProps) {
       <p className="mt-3 text-[13px] text-muted">
         {formatKcal(eaten.kcal)} eaten · {formatKcal(target)} goal
       </p>
+    </section>
+  )
+}
+
+/**
+ * What's about to expire and how many things are running low, with a way into Stock.
+ * Before you've added any stock it's a single quiet link.
+ */
+function StockCard({ today }: { today: string }) {
+  const stock = useStock()
+  const foods = useFoods()
+  const packs = stock.data ?? []
+  const foodList = foods.data ?? []
+  // Packs of the same food with the same date show as one line, such as "Eggs ×2".
+  const soon = expiringSoon(packs, foodList, today).reduce<{ key: string; name: string; expiresOn: string | null; count: number }[]>(
+    (lines, { pack, food }) => {
+      const key = `${food.id}-${pack.expiresOn}`
+      const line = lines.find((l) => l.key === key)
+      if (line) line.count += 1
+      else lines.push({ key, name: food.name, expiresOn: pack.expiresOn, count: 1 })
+      return lines
+    },
+    [],
+  )
+  const low = stockGroups(packs, foodList).filter((g) => g.runningLow).length
+  const summary =
+    packs.length === 0
+      ? 'Scan what you buy to track it'
+      : low > 0
+        ? `${low} running low`
+        : 'Everything’s stocked'
+
+  return (
+    <section className="mx-5 mt-3 overflow-hidden rounded-[20px] bg-card">
+      {soon.length > 0 && (
+        <div className="border-b border-line px-4 pt-3 pb-2">
+          <h2 className="text-[13px] font-semibold text-danger">Expiring soon</h2>
+          <ul className="mt-1">
+            {soon.slice(0, 4).map((line) => (
+              <li key={line.key} className="flex justify-between gap-3 py-1 text-[15px]">
+                <span className="truncate">
+                  {line.name}
+                  {line.count > 1 && <span className="text-muted"> ×{line.count}</span>}
+                </span>
+                <span className="shrink-0 text-[13px] text-muted">{expiryLabel(line.expiresOn, today)}</span>
+              </li>
+            ))}
+          </ul>
+          {soon.length > 4 && <p className="pb-1 text-xs text-muted">and {soon.length - 4} more</p>}
+        </div>
+      )}
+      <Link to="/stock" viewTransition className="flex items-center justify-between gap-3 px-4 py-3 active:bg-soft">
+        <span className="flex items-center gap-2.5">
+          <Icon name="box" />
+          <span className="flex flex-col">
+            <span className="text-[15px] font-medium">Stock</span>
+            <span className={`text-xs ${low > 0 ? 'text-danger' : 'text-muted'}`}>{summary}</span>
+          </span>
+        </span>
+        <Icon name="chevron-right" size={18} className="text-muted" />
+      </Link>
     </section>
   )
 }
@@ -285,6 +347,7 @@ export function Today() {
             <MacroCard label="Carbs" left={left?.carbs ?? 0} eaten={eaten.carbs} target={goal?.carbs ?? 0} colorClass="text-carbs" />
             <MacroCard label="Fat" left={left?.fat ?? 0} eaten={eaten.fat} target={goal?.fat ?? 0} colorClass="text-fat" />
           </section>
+          {isToday && <StockCard today={day} />}
         </>
       )}
 

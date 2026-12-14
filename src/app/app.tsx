@@ -9,6 +9,7 @@ import { MealForm } from '@/screens/meal-form/meal-form'
 import { Search } from '@/screens/search/search'
 import { Settings } from '@/screens/settings/settings'
 import { SetupNeeded } from '@/screens/setup-needed/setup-needed'
+import { Stock } from '@/screens/stock/stock'
 import { Today } from '@/screens/today/today'
 
 const queryClient = new QueryClient({
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
           { path: '/library/foods/:id', element: <FoodForm /> },
           { path: '/library/meals/:id', element: <MealForm /> },
           { path: '/settings', element: <Settings /> },
+          { path: '/stock', element: <Stock /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

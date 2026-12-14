@@ -18,6 +18,8 @@ export interface FoodFormBodyProps {
   initialName: string
   /** Where Back and Save go when this was opened from search to log a new food. */
   logDay: string | null
+  /** Opened from Add stock: Save goes back there with this food picked. */
+  forStock?: boolean
 }
 
 export interface FoodFormErrors {

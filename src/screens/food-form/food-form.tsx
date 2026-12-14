@@ -6,7 +6,7 @@ import { RoundButton } from '@/components/round-button/round-button'
 import { Segmented } from '@/components/segmented/segmented'
 import { TopBar } from '@/components/top-bar/top-bar'
 import { useDeleteFood, useFoods, useSaveFood } from '@/lib/data/queries'
-import { dayFromParams, searchPath } from '@/lib/routes'
+import { dayFromParams, searchPath, stockPath } from '@/lib/routes'
 import { formatKcal, kcalFromMacros, labelLooksOff, pieceLabel } from '@/lib/macros'
 import { parseAmount, toInputValue } from '@/lib/numbers'
 import type { Unit } from '@/lib/types'
@@ -25,7 +25,7 @@ function saveErrorMessage(error: Error): string {
   return 'Couldn’t save. Check your connection and try again.'
 }
 
-function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps) {
+function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodFormBodyProps) {
   const navigate = useNavigate()
   const save = useSaveFood()
   const remove = useDeleteFood()
@@ -48,7 +48,7 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const back = logDay ? searchPath(logDay) : '/library'
+  const back = forStock ? stockPath() : logDay ? searchPath(logDay) : '/library'
   const numbers = {
     kcal: parseAmount(kcal),
     protein: protein.trim() ? parseAmount(protein) : 0,
@@ -86,7 +86,10 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
       },
       {
         onSuccess: (saved) =>
-          navigate(logDay ? searchPath(logDay, { log: saved.id }) : '/library', { replace: true, viewTransition: true }),
+          navigate(
+            forStock ? stockPath(saved.id) : logDay ? searchPath(logDay, { log: saved.id }) : '/library',
+            { replace: true, viewTransition: true },
+          ),
         onError: (error) => setSaveError(saveErrorMessage(error)),
       },
     )
@@ -205,7 +208,7 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
 
         <div className="mt-2 flex flex-col gap-3">
           <PrimaryButton type="submit" busy={save.isPending}>
-            {logDay ? 'Save and log it' : 'Save food'}
+            {forStock ? 'Save and add to stock' : logDay ? 'Save and log it' : 'Save food'}
           </PrimaryButton>
           {food && (
             <PrimaryButton tone="danger" onClick={deleteFood} busy={remove.isPending}>
@@ -226,7 +229,16 @@ export function FoodForm() {
   const location = useLocation()
   const prefill = (location.state as { prefill?: FoodPrefill } | null)?.prefill
 
-  if (!id) return <FoodFormBody prefill={prefill} initialName={params.get('name') ?? ''} logDay={logDay} />
+  if (!id) {
+    return (
+      <FoodFormBody
+        prefill={prefill}
+        initialName={params.get('name') ?? ''}
+        logDay={logDay}
+        forStock={params.get('stock') === '1'}
+      />
+    )
+  }
 
   if (foods.isPending) return null
   const food = foods.data?.find((f) => f.id === id)
