@@ -3,13 +3,15 @@ import { STARTER_FOODS, STARTER_MEALS, STARTER_TARGETS } from '@/lib/data/starte
 import { atTime, toDayKey } from '@/lib/dates'
 import { mealFoods } from '@/lib/library'
 import { toEntryItem } from '@/lib/macros'
-import type { Entry, Food, Meal, Targets } from '@/lib/types'
+import { fixAmount } from '@/lib/stock'
+import type { Entry, Food, Meal, StockPack, Targets } from '@/lib/types'
 
 interface DemoState {
   targets: Targets
   foods: Food[]
   meals: Meal[]
   entries: Entry[]
+  stock: StockPack[]
 }
 
 const STORAGE_KEY = 'open-macros-demo'
@@ -70,7 +72,7 @@ function sampleEntries(): Entry[] {
 function load(): DemoState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) return JSON.parse(saved) as DemoState
+    if (saved) return upgrade(JSON.parse(saved) as DemoState)
   } catch {
     // Storage can be missing or blocked; start fresh.
   }
@@ -79,6 +81,16 @@ function load(): DemoState {
     foods: STARTER_FOODS,
     meals: STARTER_MEALS,
     entries: sampleEntries(),
+    stock: [],
+  }
+}
+
+/** Fills in what demo data saved before stock existed is missing. */
+function upgrade(saved: DemoState): DemoState {
+  return {
+    ...saved,
+    foods: saved.foods.map((f) => ({ ...f, packSize: f.packSize ?? null, keepAtLeast: f.keepAtLeast ?? 1 })),
+    stock: saved.stock ?? [],
   }
 }
 
@@ -117,7 +129,11 @@ export function memoryRepo(): Repo {
       return food
     },
     async deleteFood(id) {
-      save({ ...state, foods: state.foods.filter((f) => f.id !== id) })
+      save({
+        ...state,
+        foods: state.foods.filter((f) => f.id !== id),
+        stock: state.stock.filter((p) => p.foodId !== id),
+      })
     },
 
     async getMeals() {
@@ -150,7 +166,52 @@ export function memoryRepo(): Repo {
       return entry
     },
     async deleteEntry(id) {
-      save({ ...state, entries: state.entries.filter((e) => e.id !== id) })
+      save({
+        ...state,
+        entries: state.entries.filter((e) => e.id !== id),
+        stock: state.stock.map((p) => ({ ...p, uses: p.uses.filter((u) => u.entryId !== id) })),
+      })
+    },
+
+    async getStock() {
+      return state.stock.filter((p) => p.binnedAt === null)
+    },
+    async addStock({ foodId, expiresOn, amountEach, count }) {
+      const added: StockPack[] = Array.from({ length: count }, () => ({
+        id: newId(),
+        foodId,
+        expiresOn,
+        amountStart: amountEach,
+        binnedAt: null,
+        uses: [],
+      }))
+      save({ ...state, stock: [...state.stock, ...added] })
+      return added
+    },
+    async binPack(id) {
+      const binnedAt = new Date().toISOString()
+      save({ ...state, stock: state.stock.map((p) => (p.id === id ? { ...p, binnedAt } : p)) })
+    },
+    async fixPack(pack, left) {
+      const amount = fixAmount(pack, left)
+      if (amount === 0) return
+      const use = { id: newId(), entryId: null, amount }
+      save({ ...state, stock: state.stock.map((p) => (p.id === pack.id ? { ...p, uses: [...p.uses, use] } : p)) })
+    },
+    async deletePack(id) {
+      save({ ...state, stock: state.stock.filter((p) => p.id !== id) })
+    },
+    async setEntryStockUses(entryId, uses) {
+      save({
+        ...state,
+        stock: state.stock.map((p) => {
+          const kept = p.uses.filter((u) => u.entryId !== entryId)
+          const added = uses
+            .filter((u) => u.packId === p.id)
+            .map((u) => ({ id: newId(), entryId, amount: u.amount }))
+          return { ...p, uses: [...kept, ...added] }
+        }),
+      })
     },
   }
 }

@@ -1,4 +1,15 @@
-import type { Entry, EntryDraft, Food, FoodDraft, Meal, MealDraft, Targets } from '@/lib/types'
+import type {
+  Entry,
+  EntryDraft,
+  EntryStockUse,
+  Food,
+  FoodDraft,
+  Meal,
+  MealDraft,
+  NewStockPacks,
+  StockPack,
+  Targets,
+} from '@/lib/types'
 
 /** Everything the app reads and writes. Supabase in real use, the browser's storage in demo mode. */
 export interface Repo {
@@ -17,6 +28,18 @@ export interface Repo {
   getEntries(start: Date, end: Date): Promise<Entry[]>
   saveEntry(entry: EntryDraft): Promise<Entry>
   deleteEntry(id: string): Promise<void>
+
+  /** Every pack that hasn't been binned, with what was taken from it. */
+  getStock(): Promise<StockPack[]>
+  addStock(packs: NewStockPacks): Promise<StockPack[]>
+  /** Takes a pack out of stock without logging it, such as when it went off. */
+  binPack(id: string): Promise<void>
+  /** Sets how much is really left in a pack. */
+  fixPack(pack: StockPack, left: number): Promise<void>
+  /** Removes a pack added by mistake, with its history. */
+  deletePack(id: string): Promise<void>
+  /** Replaces what a logged entry took from stock. Deleting the entry puts it all back. */
+  setEntryStockUses(entryId: string, uses: EntryStockUse[]): Promise<void>
 }
 
 export interface Account {

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Repo } from '@/lib/data/repo.types'
-import type { Entry, EntryItem, Food, Meal, MealItem, Targets } from '@/lib/types'
+import { fixAmount } from '@/lib/stock'
+import type { Entry, EntryItem, Food, Meal, MealItem, StockPack, Targets } from '@/lib/types'
 
 interface FoodRow {
   id: string
@@ -9,10 +10,28 @@ interface FoodRow {
   piece_name: string | null
   /** Missing until the v1.1 database update has run. */
   barcode?: string | null
+  /** Missing until the v1.2 database update has run. */
+  pack_size?: number | null
+  keep_at_least?: number
   kcal: number
   protein: number
   carbs: number
   fat: number
+}
+
+interface StockUseRow {
+  id: string
+  entry_id: string | null
+  amount: number
+}
+
+interface StockPackRow {
+  id: string
+  food_id: string
+  expires_on: string | null
+  amount_start: number
+  binned_at: string | null
+  stock_uses: StockUseRow[] | null
 }
 
 interface MealRow {
@@ -34,18 +53,36 @@ interface EntryRow {
 const FOOD_COLUMNS = '*'
 const MEAL_COLUMNS = 'id, name, items'
 const ENTRY_COLUMNS = 'id, eaten_at, name, kind, meal_id, items'
+const STOCK_COLUMNS = 'id, food_id, expires_on, amount_start, binned_at, stock_uses (id, entry_id, amount)'
+
+/** Set once a food comes back with the stock columns, so saving works before the v1.2 update. */
+let hasStockColumns = false
 
 function toFood(row: FoodRow): Food {
+  if ('pack_size' in row) hasStockColumns = true
   return {
     id: row.id,
     name: row.name,
     unit: row.unit,
     pieceName: row.piece_name,
     barcode: row.barcode ?? null,
+    packSize: row.pack_size == null ? null : Number(row.pack_size),
+    keepAtLeast: row.keep_at_least == null ? 1 : Number(row.keep_at_least),
     kcal: Number(row.kcal),
     protein: Number(row.protein),
     carbs: Number(row.carbs),
     fat: Number(row.fat),
+  }
+}
+
+function toStockPack(row: StockPackRow): StockPack {
+  return {
+    id: row.id,
+    foodId: row.food_id,
+    expiresOn: row.expires_on,
+    amountStart: Number(row.amount_start),
+    binnedAt: row.binned_at,
+    uses: (row.stock_uses ?? []).map((u) => ({ id: u.id, entryId: u.entry_id, amount: Number(u.amount) })),
   }
 }
 
@@ -123,6 +160,9 @@ export function supabaseRepo(db: SupabaseClient): Repo {
         updated_at: new Date().toISOString(),
         // Only sent when there is one, so saving works before the barcode column exists.
         ...(food.barcode ? { barcode: food.barcode } : {}),
+        ...(hasStockColumns || food.packSize !== null || food.keepAtLeast !== 1
+          ? { pack_size: food.packSize, keep_at_least: food.keepAtLeast }
+          : {}),
       }
       const query = food.id
         ? db.from('foods').update(row).eq('id', food.id)
@@ -181,6 +221,49 @@ export function supabaseRepo(db: SupabaseClient): Repo {
 
     async deleteEntry(id) {
       unwrap(await db.from('entries').delete().eq('id', id))
+    },
+
+    async getStock() {
+      const rows = unwrap(
+        await db.from('stock_packs').select(STOCK_COLUMNS).is('binned_at', null).returns<StockPackRow[]>(),
+      )
+      return rows.map(toStockPack)
+    },
+
+    async addStock({ foodId, expiresOn, amountEach, count }) {
+      const rows = Array.from({ length: count }, () => ({
+        food_id: foodId,
+        expires_on: expiresOn,
+        amount_start: amountEach,
+      }))
+      const added = unwrap(
+        await db.from('stock_packs').insert(rows).select(STOCK_COLUMNS).returns<StockPackRow[]>(),
+      )
+      return added.map(toStockPack)
+    },
+
+    async binPack(id) {
+      unwrap(await db.from('stock_packs').update({ binned_at: new Date().toISOString() }).eq('id', id))
+    },
+
+    async fixPack(pack, left) {
+      const amount = fixAmount(pack, left)
+      if (amount === 0) return
+      unwrap(await db.from('stock_uses').insert({ pack_id: pack.id, entry_id: null, amount }))
+    },
+
+    async deletePack(id) {
+      unwrap(await db.from('stock_packs').delete().eq('id', id))
+    },
+
+    async setEntryStockUses(entryId, uses) {
+      unwrap(await db.from('stock_uses').delete().eq('entry_id', entryId))
+      if (uses.length === 0) return
+      unwrap(
+        await db
+          .from('stock_uses')
+          .insert(uses.map((u) => ({ pack_id: u.packId, entry_id: entryId, amount: u.amount }))),
+      )
     },
   }
 }

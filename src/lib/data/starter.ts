@@ -5,10 +5,10 @@ import type { Food, Meal, Targets } from '@/lib/types'
 export const STARTER_TARGETS: Targets = { kcal: 2800, protein: 180, carbs: 380, fat: 60 }
 
 export const STARTER_FOODS: Food[] = [
-  { id: 'egg', name: 'Eggs', unit: 'piece', pieceName: 'egg', barcode: null, kcal: 72, protein: 6.3, carbs: 0.4, fat: 4.8 },
-  { id: 'rice', name: 'Rice, cooked', unit: 'g', pieceName: null, barcode: null, kcal: 130, protein: 2.7, carbs: 28.2, fat: 0.3 },
-  { id: 'broccoli', name: 'Broccoli', unit: 'g', pieceName: null, barcode: null, kcal: 34, protein: 2.8, carbs: 6.6, fat: 0.4 },
-  { id: 'chicken', name: 'Chicken breast, cooked', unit: 'g', pieceName: null, barcode: null, kcal: 165, protein: 31, carbs: 0, fat: 3.6 },
+  { id: 'egg', name: 'Eggs', unit: 'piece', pieceName: 'egg', barcode: null, packSize: null, keepAtLeast: 1, kcal: 72, protein: 6.3, carbs: 0.4, fat: 4.8 },
+  { id: 'rice', name: 'Rice, cooked', unit: 'g', pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, kcal: 130, protein: 2.7, carbs: 28.2, fat: 0.3 },
+  { id: 'broccoli', name: 'Broccoli', unit: 'g', pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, kcal: 34, protein: 2.8, carbs: 6.6, fat: 0.4 },
+  { id: 'chicken', name: 'Chicken breast, cooked', unit: 'g', pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, kcal: 165, protein: 31, carbs: 0, fat: 3.6 },
 ]
 
 export const STARTER_MEALS: Meal[] = [

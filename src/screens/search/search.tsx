@@ -107,7 +107,7 @@ export function Search() {
         setLookup(null)
         openNewFood(
           result.found
-            ? { barcode, found: true, name: result.name, per100g: result.per100g }
+            ? { barcode, found: true, name: result.name, per100g: result.per100g, pack: result.pack }
             : { barcode, found: false },
         )
       })

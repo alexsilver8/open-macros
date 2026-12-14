@@ -18,6 +18,10 @@ export interface Food extends Macros {
   pieceName: string | null
   /** The product's barcode, normalised by `normalizeBarcode`, when it came from a scan. */
   barcode: string | null
+  /** How much is in one pack, in grams or pieces. Null until you set it. */
+  packSize: number | null
+  /** How many packs you want at home before it counts as running low. */
+  keepAtLeast: number
 }
 
 export type FoodDraft = Omit<Food, 'id'> & { id?: string }
@@ -63,3 +67,40 @@ export interface Entry {
 export type EntryDraft = Omit<Entry, 'id'> & { id?: string }
 
 export type Targets = Macros
+
+/**
+ * Something taken from a pack. `entryId` is set when it came from logging food,
+ * and null for a manual fix, which can be negative to add some back.
+ */
+export interface StockUse {
+  id: string
+  entryId: string | null
+  amount: number
+}
+
+/** One pack you bought, in the food's unit (grams or pieces). */
+export interface StockPack {
+  id: string
+  foodId: string
+  /** The expiry date as a day key (YYYY-MM-DD), or null when it has none. */
+  expiresOn: string | null
+  amountStart: number
+  /** When it was binned, as an ISO timestamp. Binned packs aren't stock any more. */
+  binnedAt: string | null
+  uses: StockUse[]
+}
+
+export interface NewStockPacks {
+  foodId: string
+  expiresOn: string | null
+  /** How much is in each pack. */
+  amountEach: number
+  /** How many packs to add. */
+  count: number
+}
+
+/** An amount to take from one pack for a logged entry. */
+export interface EntryStockUse {
+  packId: string
+  amount: number
+}

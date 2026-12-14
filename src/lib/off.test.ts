@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseOffProduct } from '@/lib/off'
+import { packSize, parseOffProduct } from '@/lib/off'
 
 describe('parseOffProduct', () => {
   it('reads the name and per 100 g values', () => {
@@ -21,6 +21,7 @@ describe('parseOffProduct', () => {
       barcode: '5000159407236',
       name: 'Glenisk Greek style yogurt',
       per100g: { kcal: 97, protein: 9, carbs: 4, fat: 5 },
+      pack: { grams: null, pieces: null },
     })
   })
 
@@ -43,5 +44,28 @@ describe('parseOffProduct', () => {
     expect(parseOffProduct('123', { status: 0, status_verbose: 'product not found' })).toEqual({ found: false, barcode: '123' })
     expect(parseOffProduct('123', null)).toEqual({ found: false, barcode: '123' })
     expect(parseOffProduct('123', { status: 1, product: { nutriments: {} } })).toEqual({ found: false, barcode: '123' })
+  })
+})
+
+describe('packSize', () => {
+  it('reads grams from product_quantity', () => {
+    expect(packSize({ quantity: '500 g', product_quantity: 500, product_quantity_unit: 'g' })).toEqual({ grams: 500, pieces: null })
+  })
+
+  it('counts millilitres as grams', () => {
+    expect(packSize({ quantity: '1 L', product_quantity: '1000', product_quantity_unit: 'ml' })).toEqual({ grams: 1000, pieces: null })
+  })
+
+  it('reads the number of pieces in a multipack', () => {
+    expect(packSize({ quantity: '6 x 125 g', product_quantity: 750 })).toEqual({ grams: 750, pieces: 6 })
+    expect(packSize({ quantity: '4×330ml' })).toEqual({ grams: null, pieces: 4 })
+  })
+
+  it('leaves out units it can not turn into grams', () => {
+    expect(packSize({ quantity: '2 lb', product_quantity: 2, product_quantity_unit: 'lb' })).toEqual({ grams: null, pieces: null })
+  })
+
+  it('is empty when the label has no quantity', () => {
+    expect(packSize({})).toEqual({ grams: null, pieces: null })
   })
 })

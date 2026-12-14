@@ -38,6 +38,12 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
   const [carbs, setCarbs] = useState(food ? toInputValue(food.carbs) : fromScan(prefill?.per100g?.carbs))
   const [fat, setFat] = useState(food ? toInputValue(food.fat) : fromScan(prefill?.per100g?.fat))
   const [barcode, setBarcode] = useState(food?.barcode ?? prefill?.barcode ?? null)
+  // Until you type in it, the pack size follows the scan for whichever unit is picked.
+  const [packSizeText, setPackSizeText] = useState<string | null>(
+    food ? (food.packSize === null ? '' : toInputValue(food.packSize)) : null,
+  )
+  const scannedPack = unit === 'g' ? prefill?.pack?.grams : prefill?.pack?.pieces
+  const packSize = packSizeText ?? fromScan(scannedPack)
   const [errors, setErrors] = useState<FoodFormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -49,6 +55,7 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
     carbs: carbs.trim() ? parseAmount(carbs) : 0,
     fat: fat.trim() ? parseAmount(fat) : 0,
   }
+  const packAmount = packSize.trim() ? parseAmount(packSize) : null
   const allValid = Object.values(numbers).every((n) => n !== null)
   const perLabel = unit === 'g' ? 'Per 100 g' : `Per ${pieceLabel(pieceName || null, 1)}`
 
@@ -59,6 +66,7 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
     if (numbers.protein === null) next.protein = 'Enter a number'
     if (numbers.carbs === null) next.carbs = 'Enter a number'
     if (numbers.fat === null) next.fat = 'Enter a number'
+    if (packSize.trim() && !packAmount) next.packSize = 'Enter a number, or leave it empty'
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -73,6 +81,8 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
         carbs: numbers.carbs ?? 0,
         fat: numbers.fat ?? 0,
         barcode,
+        packSize: packAmount || null,
+        keepAtLeast: food?.keepAtLeast ?? 1,
       },
       {
         onSuccess: (saved) =>
@@ -166,6 +176,15 @@ function FoodFormBody({ food, prefill, initialName, logDay }: FoodFormBodyProps)
             </p>
           )}
         </div>
+
+        <Field
+          label="How much is in one pack? (optional)"
+          value={packSize}
+          onChange={setPackSizeText}
+          inputMode="decimal"
+          suffix={unit === 'g' ? 'g' : pieceLabel(pieceName || null, 2)}
+          error={errors.packSize}
+        />
 
         {barcode && (
           <div className="flex items-center justify-between rounded-2xl bg-card px-4 py-2">
