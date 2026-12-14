@@ -1,0 +1,67 @@
+# open-macros
+
+Track what you eat each day, with calories and macros. Built to use on a phone, from the home screen.
+
+- Rings show the calories, protein, carbs and fat you have left today
+- Type foods in once from the label, in grams or pieces, then reuse them
+- Tick a few entries to save them as a meal you can log in one go
+- Each entry keeps its own numbers, so editing a food never changes your history
+- Days reset at midnight
+- Sign in with Google; only your account can use it
+
+## Try it without setting anything up
+
+```bash
+pnpm install
+pnpm demo
+```
+
+Demo mode keeps sample data in your browser. Nothing is sent anywhere.
+
+## Set it up for real
+
+You need a free [Supabase](https://supabase.com) project and a Google Cloud project for the sign-in.
+
+1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it. It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
+2. **Google sign-in key.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent screen (External, Testing, with your Gmail as a test user), then create an OAuth client ID of type **Web application**:
+   - Authorized JavaScript origins: `https://open-macros.vercel.app` and `http://localhost:5173`
+   - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
+3. **Turn on Google in Supabase.** Authentication › Sign In / Providers › Google: switch it on and paste the client ID and secret.
+4. **Tell Supabase where the app lives.** Authentication › URL Configuration: set Site URL to `https://open-macros.vercel.app` and add `http://localhost:5173` to Redirect URLs.
+5. **Environment variables.** Copy `.env.example` to `.env.local` for your machine, and add the same two values in Vercel › Settings › Environment Variables:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+6. **Deploy** to Vercel, open the site and sign in with Google once.
+7. **Lock it to you.** Back in Authentication › Sign In / Providers, turn off **Allow new users to sign up**. Your account keeps working; nobody else can make one.
+8. **On your iPhone**, open the site in Safari, tap Share, then **Add to Home Screen**.
+
+## Commands
+
+| Command          | What it does                                        |
+| ---------------- | --------------------------------------------------- |
+| `pnpm dev`       | Runs the app at http://localhost:5173               |
+| `pnpm demo`      | Runs it with sample data and no Supabase            |
+| `pnpm test`      | Runs the tests for the maths, dates and search      |
+| `pnpm typecheck` | Checks the types                                    |
+| `pnpm cleaner`   | Checks the code conventions                         |
+| `pnpm build`     | Builds the site into `dist/`                        |
+
+CI runs `cleaner`, then typecheck, tests and build, on every push to `main` and every pull request.
+
+## How the code is laid out
+
+```
+src/
+  app/          routes and the sign-in gate
+  screens/      one folder per screen (today, search, library, ...)
+  components/   shared pieces (ring, sheet, stepper, ...)
+  lib/          the maths, dates and search, with their tests
+  lib/data/     Supabase, demo storage, React Query hooks
+supabase/       the database setup
+```
+
+Conventions follow [cleaner](https://github.com/openwarelabs/cleaner): a component file declares no types (they go in `<name>.types.ts` next to it), and imports use `@/` instead of `../`.
+
+## Stack
+
+Vite, React, TypeScript, Tailwind CSS, TanStack Query, React Router and Supabase, hosted on Vercel.

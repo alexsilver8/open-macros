@@ -1,0 +1,191 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Icon } from '@/components/icon/icon'
+import { useFoods, useMeals, useRecentEntries } from '@/lib/data/queries'
+import { lastAmount, mealFoods, mostLogged, searchLibrary, type LibraryItem } from '@/lib/library'
+import { addMacros, formatAmount, formatKcal, macrosFor, pieceLabel, toEntryItem, ZERO } from '@/lib/macros'
+import { dayFromParams, newFoodPath, todayPath } from '@/lib/routes'
+import type { Entry, Food, Meal } from '@/lib/types'
+import { LogFoodSheet } from '@/screens/log-food-sheet/log-food-sheet'
+import { LogMealSheet } from '@/screens/log-meal-sheet/log-meal-sheet'
+import type { OpenSheet, ResultRowProps } from '@/screens/search/search.types'
+
+function ResultRow({ title, isMeal, detail, kcal, onOpen }: ResultRowProps) {
+  return (
+    <li className="border-b border-line last:border-0">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-soft"
+      >
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2 text-[15px] font-medium">
+            <span className="truncate">{title}</span>
+            {isMeal && <span className="shrink-0 rounded-md bg-soft px-1.5 text-xs font-medium">Meal</span>}
+          </span>
+          <span className="truncate text-xs text-muted">{detail}</span>
+        </span>
+        <span className="flex shrink-0 items-baseline gap-1">
+          <span className="text-[15px] font-semibold">{formatKcal(kcal)}</span>
+          <span className="text-xs text-muted">kcal</span>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+function foodRow(food: Food, recent: Entry[], logged: Set<string>) {
+  const amount = lastAmount(recent, food)
+  const detail = logged.has(food.id)
+    ? `${formatAmount(food.unit, amount, food.pieceName)} last time`
+    : food.unit === 'g'
+      ? `Per 100 g · ${formatKcal(food.kcal)} kcal`
+      : `Per ${pieceLabel(food.pieceName, 1)} · ${formatKcal(food.kcal)} kcal`
+  return { amount, detail, kcal: macrosFor(food, food.unit, amount).kcal }
+}
+
+function mealKcal(meal: Meal, foods: Food[]) {
+  return mealFoods(meal, foods)
+    .map(({ food, amount }) => macrosFor(food, food.unit, amount))
+    .reduce(addMacros, ZERO).kcal
+}
+
+export function Search() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const day = dayFromParams(params)
+  const [query, setQuery] = useState('')
+  const [chosen, setChosen] = useState<OpenSheet | null>(null)
+  const [logDismissed, setLogDismissed] = useState(false)
+
+  const foods = useFoods()
+  const meals = useMeals()
+  const recent = useRecentEntries()
+  const foodList = useMemo(() => foods.data ?? [], [foods.data])
+  const mealList = useMemo(() => meals.data ?? [], [meals.data])
+  const recentList = useMemo(() => recent.data ?? [], [recent.data])
+  const logged = useMemo(
+    () => new Set(recentList.filter((e) => e.kind === 'food').map((e) => e.items[0]?.foodId ?? '')),
+    [recentList],
+  )
+
+  const openFood = (food: Food) => setChosen({ kind: 'food', item: toEntryItem(food, lastAmount(recentList, food)) })
+  const openMeal = (meal: Meal) =>
+    setChosen({
+      kind: 'meal',
+      meal,
+      items: mealFoods(meal, foodList).map(({ food, amount }) => toEntryItem(food, amount)),
+    })
+
+  // Coming back from New food with ?log=<id>: that food's sheet opens straight away.
+  const logFood = params.get('log') && !logDismissed && !recent.isPending
+    ? foodList.find((f) => f.id === params.get('log'))
+    : undefined
+  const sheet: OpenSheet | null =
+    chosen ?? (logFood ? { kind: 'food', item: toEntryItem(logFood, lastAmount(recentList, logFood)) } : null)
+  const closeSheet = () => {
+    setChosen(null)
+    setLogDismissed(true)
+  }
+
+  const results: LibraryItem[] = query.trim()
+    ? searchLibrary(query, foodList, mealList)
+    : mostLogged(recentList, foodList, mealList)
+  const done = () => navigate(todayPath(day))
+  const loading = foods.isPending || meals.isPending
+  const newFoodLink = newFoodPath(day, query.trim())
+
+  return (
+    <div className="min-h-dvh pb-[calc(env(safe-area-inset-bottom)+24px)]">
+      <h1 className="sr-only">Search foods and meals</h1>
+      <div className="flex items-center gap-3 px-5 py-4">
+        <div className="flex h-[52px] flex-1 items-center gap-2.5 rounded-full border-2 border-brand bg-card pr-4 pl-4">
+          <Icon name="search" />
+          <input
+            type="search"
+            autoFocus
+            enterKeyHint="search"
+            aria-label="Search your foods and meals"
+            placeholder="Search foods and meals"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
+          />
+        </div>
+        <Link to={todayPath(day)} className="py-3 text-[15px] font-medium">
+          Cancel
+        </Link>
+      </div>
+
+      <section className="px-5">
+        <h2 className="mt-1 mb-2 text-[13px] font-medium text-muted">
+          {query.trim() ? 'Foods and meals' : 'Most logged'}
+        </h2>
+
+        {foods.isError || meals.isError ? (
+          <p className="rounded-[20px] bg-card px-4 py-6 text-center text-[15px]">
+            Couldn’t load your library. Check your connection and try again.
+          </p>
+        ) : loading ? (
+          <div className="h-40 rounded-[20px] bg-card" aria-label="Loading" />
+        ) : results.length > 0 ? (
+          <ul className="overflow-hidden rounded-[20px] bg-card">
+            {results.map((result) => {
+              if (result.kind === 'meal') {
+                const count = result.meal.items.length
+                return (
+                  <ResultRow
+                    key={`meal-${result.meal.id}`}
+                    title={result.meal.name}
+                    isMeal
+                    detail={count === 1 ? '1 item' : `${count} items`}
+                    kcal={mealKcal(result.meal, foodList)}
+                    onOpen={() => openMeal(result.meal)}
+                  />
+                )
+              }
+              const row = foodRow(result.food, recentList, logged)
+              return (
+                <ResultRow
+                  key={`food-${result.food.id}`}
+                  title={result.food.name}
+                  isMeal={false}
+                  detail={row.detail}
+                  kcal={row.kcal}
+                  onOpen={() => openFood(result.food)}
+                />
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="rounded-[20px] bg-card px-4 py-6 text-center text-[15px]">
+            {query.trim() ? `Nothing called “${query.trim()}” yet.` : 'Your library is empty.'}
+          </p>
+        )}
+
+        <Link
+          to={newFoodLink}
+          className="mt-3 flex h-14 items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-field text-[15px] font-medium"
+        >
+          <Icon name="plus" size={18} />
+          {query.trim() ? `New food “${query.trim()}”` : 'New food'}
+        </Link>
+      </section>
+
+      {sheet?.kind === 'food' && (
+        <LogFoodSheet item={sheet.item} day={day} onClose={closeSheet} onDone={done} />
+      )}
+      {sheet?.kind === 'meal' && (
+        <LogMealSheet
+          name={sheet.meal.name}
+          mealId={sheet.meal.id}
+          items={sheet.items}
+          savedAmounts={sheet.items.map((item) => item.amount)}
+          day={day}
+          onClose={closeSheet}
+          onDone={done}
+        />
+      )}
+    </div>
+  )
+}
