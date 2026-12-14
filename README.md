@@ -6,6 +6,7 @@ Track what you eat each day, with calories and macros. Built to use on a phone, 
 - Type foods in once from the label, in grams or pieces, then reuse them
 - Scan a barcode to add a packaged food: it's looked up in [Open Food Facts](https://world.openfoodfacts.org) and fills in the form for you to check
 - Tick a few entries to save them as a meal you can log in one go
+- Keep track of your stock: scan what you buy and pick its expiry date. Logging food takes it off by itself, and Today shows what's expiring soon and what's running low
 - Each entry keeps its own numbers, so editing a food never changes your history
 - Days reset at midnight
 - Sign in with Google; only your account can use it

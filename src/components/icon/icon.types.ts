@@ -9,6 +9,7 @@ export type IconName =
   | 'x'
   | 'check'
   | 'barcode'
+  | 'box'
 
 export interface IconProps {
   name: IconName
