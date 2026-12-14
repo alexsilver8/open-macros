@@ -43,10 +43,10 @@ You need a free [Supabase](https://supabase.com) project and a Google Cloud proj
 | `pnpm demo`      | Runs it with sample data and no Supabase            |
 | `pnpm test`      | Runs the tests for the maths, dates and search      |
 | `pnpm typecheck` | Checks the types                                    |
-| `pnpm cleaner`   | Checks the code conventions                         |
+| `pnpm lint`      | Lints the code                                      |
 | `pnpm build`     | Builds the site into `dist/`                        |
 
-CI runs `cleaner`, then typecheck, tests and build, on every push to `main` and every pull request.
+CI runs lint, typecheck, tests and build on every push to `main` and every pull request.
 
 ## How the code is laid out
 
@@ -60,7 +60,7 @@ src/
 supabase/       the database setup
 ```
 
-Conventions follow [cleaner](https://github.com/openwarelabs/cleaner): a component file declares no types (they go in `<name>.types.ts` next to it), and imports use `@/` instead of `../`.
+Conventions: a component file declares no types (they go in `<name>.types.ts` next to it), and imports use `@/` instead of `../`.
 
 ## Stack
 

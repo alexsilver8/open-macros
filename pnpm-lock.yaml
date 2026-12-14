@@ -30,9 +30,6 @@ importers:
         specifier: ^8.5.4
         version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@alexsilver8/cleaner':
-        specifier: github:openwarelabs/cleaner#v1
-        version: git+https://git@github.com:openwarelabs/cleaner.git#a3007528eafc2ca250e5725841a7095216f949ae
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))
@@ -65,12 +62,6 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))
 
 packages:
-
-  '@alexsilver8/cleaner@git+https://git@github.com:openwarelabs/cleaner.git#a3007528eafc2ca250e5725841a7095216f949ae':
-    resolution: {commit: a3007528eafc2ca250e5725841a7095216f949ae, repo: git@github.com:openwarelabs/cleaner.git, type: git}
-    version: 1.0.0
-    engines: {node: '>=22.12'}
-    hasBin: true
 
   '@fontsource-variable/inter@5.3.2':
     resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
@@ -944,8 +935,6 @@ packages:
     hasBin: true
 
 snapshots:
-
-  '@alexsilver8/cleaner@git+https://git@github.com:openwarelabs/cleaner.git#a3007528eafc2ca250e5725841a7095216f949ae': {}
 
   '@fontsource-variable/inter@5.3.2': {}
 
