@@ -28,3 +28,4 @@ dist-ssr
 
 # Kitchen scale Wi-Fi password and token
 firmware/pantry-scale/secrets.h
+firmware/**/config.json

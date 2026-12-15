@@ -75,6 +75,20 @@ describe('parseScaleChange', () => {
     })
   })
 
+  it('adds an item counted in pieces', () => {
+    expect(parseScaleChange({ action: 'add', name: 'Kiwi', unit: 'piece', pieceGrams: 75 })).toEqual({
+      action: 'add',
+      name: 'Kiwi',
+      unit: 'piece',
+      pieceGrams: 75,
+    })
+  })
+
+  it('undoes an entry', () => {
+    expect(parseScaleChange({ action: 'undo', entryId: id })).toEqual({ action: 'undo', entryId: id })
+    expect(parseScaleChange({ action: 'undo', entryId: 'x' })).toEqual({ error: 'Bad entry' })
+  })
+
   it('says what is wrong', () => {
     expect(parseScaleChange({ action: 'add', name: ' ' })).toEqual({ error: 'Type a name' })
     expect(parseScaleChange({ action: 'link', barcode: '1', foodId: id })).toEqual({ error: 'Bad barcode' })

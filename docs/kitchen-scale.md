@@ -1,102 +1,90 @@
 # Kitchen scale
 
-> This is the first version: a small screen, two buttons and a scanner. A version with a bigger touchscreen, item tiles (fruit, veg and your own items) and adding items on the scale is being designed. The app and server side of it are ready already.
+A 7" touchscreen food tracker for the kitchen counter. Put food on it, tap the item (or scan its barcode), take what you need, and it logs the calories and takes it out of your pantry.
 
-A small box on the kitchen counter: a scale with a barcode scanner and two buttons.
+**One device, two ways to use it:**
 
-- **Refill:** press Refill, scan the new pack, put it on the scale. It's added to your stock.
-- **Use:** press Use, scan the food and leave it on the scale. Take what you need, put the rest back, press Use again. The grams you took come off your stock and are logged to today's diary.
+- **On its own.** Everything lives on the microSD card: your items, what's left of each, and the food log. You use it all from the touchscreen.
+- **With the app.** Add a token from open-macros (Settings > Kitchen scale) and it also syncs with the app: items, stock and the log go both ways, and expiry dates come from the app.
 
-The phone app keeps working as before. The scale only knows foods you've already added in the app, so scan a new product with your phone once first.
+The firmware is in [`firmware/pantry-scale`](../firmware/pantry-scale).
 
 ## Parts
 
 | Part | Notes |
 | --- | --- |
-| ESP32 dev board | Any "ESP32 DevKit" with a USB port |
-| 5 kg load cell with HX711 board | Usually sold together |
-| GM65 barcode scanner module | Comes with a cable |
-| 2 push buttons | Use and Refill |
-| 0.96" OLED screen, SSD1306, I2C | Optional, but you'll want it to see messages |
-| Breadboard and jumper wires | |
-| Two flat boards | The load cell is screwed between them: one is the base, one is the plate you put food on |
-| USB cable and phone charger | Powers the ESP32 |
+| ESP32-8048S070C | 7" 800 × 480 capacitive touchscreen with an ESP32-S3, 8 MB PSRAM and a microSD slot |
+| 5 kg load cell | the usual bar type, with a top plate and a base |
+| SparkFun Qwiic Scale (NAU7802) | reads the load cell over I2C |
+| GM65 barcode scanner | set to serial (UART) output |
+| microSD card | any size, FAT32 |
 
 ## Wiring
 
-**Load cell to HX711** (wire colours are the usual ones; check your cell's label)
+The screen board uses almost every pin, so everything shares what's left. The touch chip and the scale board share one I2C bus.
 
-| Load cell wire | HX711 pin |
+| From | To on the screen board |
 | --- | --- |
-| Red | E+ |
-| Black | E- |
-| White | A- |
-| Green | A+ |
+| NAU7802 SDA | P3 IO19 |
+| NAU7802 SCL | P3 IO20 |
+| NAU7802 3.3V / GND | P5 3.3V / GND |
+| GM65 TX | P4 IO18 |
+| GM65 RX | P4 IO17 (optional) |
+| GM65 5V / GND | P1 5V / GND |
+| Load cell red / black / white / green | NAU7802 E+ / E- / A- / A+ |
 
-**HX711 to ESP32**
+Don't do the "touch interrupt" hardware mod some guides mention: it uses IO18, which the scanner needs.
 
-| HX711 | ESP32 |
-| --- | --- |
-| VCC | 3V3 |
-| GND | GND |
-| DT | GPIO 4 |
-| SCK | GPIO 5 |
+## Build and flash
 
-**GM65 scanner to ESP32**
-
-| GM65 | ESP32 |
-| --- | --- |
-| VCC | 5V (called VIN on some boards) |
-| GND | GND |
-| TX | GPIO 16 |
-| RX | GPIO 17 |
-
-**Buttons:** each one has two legs. One leg to GND, the other to the pin.
-
-| Button | ESP32 |
-| --- | --- |
-| Use | GPIO 25 |
-| Refill | GPIO 26 |
-
-**OLED screen (optional)**
-
-| OLED | ESP32 |
-| --- | --- |
-| VCC | 3V3 |
-| GND | GND |
-| SDA | GPIO 21 |
-| SCL | GPIO 22 |
-
-No screen? Open `pantry-scale.ino` and change `#define USE_SCREEN 1` to `0`.
+1. Install the Arduino IDE, then the **esp32** boards package by Espressif.
+2. Install these libraries: **lvgl** 9.2, **LovyanGFX**, **ArduinoJson** 7, **SparkFun Qwiic Scale NAU7802**.
+3. Copy `firmware/pantry-scale/lv_conf.h` into your Arduino `libraries` folder, next to the `lvgl` folder.
+4. Open `firmware/pantry-scale/pantry-scale.ino`. Pick the board **ESP32S3 Dev Module**, with **PSRAM: OPI PSRAM**, **Flash Size: 16MB** and **Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)**.
+5. Upload.
 
 ## Set it up
 
-1. **Arduino IDE.** Install it from arduino.cc. In Settings, add this to "Additional boards manager URLs":
-   `https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json`
-   Then in Boards Manager, install **esp32 by Espressif**.
-2. **Libraries.** In Library Manager, install **HX711** (by Bogdan Necula), **ArduinoJson**, **Adafruit SSD1306** and **Adafruit GFX**.
-3. **Get a token.** In the app, open Settings › Kitchen scale › **Connect a scale**. Copy the token.
-4. **Fill in your details.** In `firmware/pantry-scale`, copy `secrets.example.h` to `secrets.h`. Put in your Wi-Fi name, password and the token. `secrets.h` never goes to GitHub.
-5. **Upload.** Open `firmware/pantry-scale/pantry-scale.ino`, pick your board (ESP32 Dev Module) and port, and press Upload. Keep the scale empty while it starts: it zeroes itself.
-6. **Calibrate once.** Open Serial Monitor at 115200. Put something you know the weight of on the scale (a 500 g bag of pasta works). Type `cal 500` and press Enter. Copy the number it prints into `calibrationFactor` near the top of the sketch and upload again.
+1. Put the microSD card in and turn the scale on. It creates `config.json` on the card.
+2. Take the card out and fill in `config.json` on your computer:
 
-Serial Monitor also understands `tare` (zero the empty scale) and `weight` (print what's on it).
+```json
+{
+  "wifi": { "name": "Home Wi-Fi", "password": "..." },
+  "subscription": { "token": "", "server": "https://open-macros.vercel.app/api/scale" },
+  "timezone": "GMT0IST,M3.5.0/1,M10.5.0",
+  "theme": "light",
+  "targets": { "kcal": 2200, "protein": 150, "carbs": 220, "fat": 70 }
+}
+```
 
-## How it counts
+- Wi-Fi sets the clock and looks up new barcodes in Open Food Facts. Leave it empty to run fully offline.
+- To sync with the app, open open-macros, go to **Settings > Kitchen scale**, tap **Connect a scale** and paste the token here. Leave it empty to keep the scale on its own.
+- `theme` is `light` or `dark`.
 
-- **Refill** adds one pack. If the food has a pack size in the app (it's filled in from the barcode when it can be), that's what's added. If not, it adds what the scale weighed, which includes the packaging.
-- **Use** logs the weight that went down between your two presses, at the food's calories per 100 g. It comes off the pack that expires first, the same as logging in the app. Delete the entry in the app and the stock goes back.
-- Foods counted in pieces, like eggs, are counted by weight. Set **What does one weigh?** on the food in the app (eggs are set to 60 g).
-- Another brand of something you have, like rice or pasta, counts as the same item once you've told the app which item it is. The app asks the first time you scan it.
-- If something goes wrong, the screen says so and nothing is saved. Press either button to cancel at any time; it also gives up after two minutes.
+3. Calibrate once. Open the Serial Monitor at 115200 baud with nothing on the scale and send `tare`. Put something you know the weight of on it (a 500 g pack) and send `cal 500`. Send `weight` to check.
+
+## Using it
+
+- **Use:** tap an item or scan it, take what you need off the scale, pick the meal and tap **Log**. "You took" is the most that was on the scale minus what's on it now.
+- **Refill:** tap **Refill instead** (or **Pantry > Refill an item**), put the new pack on and tap **Add to pantry**. It adds the item's pack size, or the weight if there is none.
+- **Eggs and other pieces** are counted by weight (one egg is about 60 g).
+- **A new barcode:** tap the item it is (another brand of rice is still rice) and it's remembered, or tap **+ Add** to make a new item. With Wi-Fi the name and macros are filled in from Open Food Facts.
+- **Food log** shows today by meal, with **Undo last entry**.
+- **Pantry** shows what's running low, what's expiring soon, and what's left of everything.
+
+## Another screen
+
+The screens are drawn for 800 × 480 and scale to fit. For another ESP32-S3 RGB panel, change the panel pins in `display.h` and `SCREEN_W` / `SCREEN_H` in `config.h`.
 
 ## Troubleshooting
 
-- **The scanner beeps but nothing happens.** It may be set to USB keyboard mode. Scan the "serial output" (UART/TTL) setup barcode in the GM65 manual.
-- **"Scale not connected".** The token is wrong or the scale was removed in Settings. Connect it again and update `secrets.h`.
-- **"New barcode".** Scan that product with your phone once. The app asks which item it is, or adds it as a new one.
-- **Weights drift.** Make sure nothing touches the top plate, and calibrate again.
+- **The scanner beeps but nothing happens.** It may be in USB keyboard mode. Scan the "serial output" (UART/TTL) setup barcode in the GM65 manual.
+- **"Scale not found".** Check the NAU7802 wires on P3 and P5.
+- **"No SD card".** Use a FAT32 card and push it all the way in. Nothing is saved without one.
+- **Changes waiting.** The scale keeps them on the card and sends them when Wi-Fi is back. If the token was removed in the app, add a new one to `config.json`.
+- **Weights drift.** Make sure nothing touches the top plate, then `tare` and calibrate again.
 
 ## Security note
 
-The token only lets the scale add stock and log food for your account. You can remove a scale in Settings at any time. To keep the code simple, the scale doesn't check the server's certificate, so only use it on your own home Wi-Fi.
+`config.json` holds your Wi-Fi password and scale token, so keep the card at home and never commit it. The token only lets the scale read your items and log food for your account, and you can remove it in Settings at any time. To keep the code simple, the scale doesn't check the server's certificate, so only use it on your own home Wi-Fi.

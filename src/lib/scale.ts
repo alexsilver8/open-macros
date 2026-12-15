@@ -40,6 +40,15 @@ export interface ScaleAdd {
   action: 'add'
   name: string
   barcode?: string
+  /** Counted in pieces, like eggs, with what one weighs. Grams when left out. */
+  unit?: 'piece'
+  pieceGrams?: number
+}
+
+/** The scale takes back an entry it logged ("Undo last entry"). */
+export interface ScaleUndo {
+  action: 'undo'
+  entryId: string
 }
 
 /** The scale links a new barcode to an item you already have ("Which item is this?"). */
@@ -53,15 +62,25 @@ const digits = (value: unknown) => (typeof value === 'string' ? value.replace(/\
 const isBarcode = (code: string) => /^\d{8,14}$/.test(code)
 
 /** Checks an add or link request from the scale. */
-export function parseScaleChange(body: unknown): ScaleAdd | ScaleLink | { error: string } {
+export function parseScaleChange(body: unknown): ScaleAdd | ScaleLink | ScaleUndo | { error: string } {
   if (typeof body !== 'object' || body === null) return { error: 'Send JSON' }
-  const { action, name, barcode, foodId } = body as Record<string, unknown>
+  const { action, name, barcode, foodId, entryId, unit, pieceGrams } = body as Record<string, unknown>
   const code = digits(barcode)
   if (action === 'add') {
     const trimmed = typeof name === 'string' ? name.trim().slice(0, 80) : ''
     if (!trimmed) return { error: 'Type a name' }
     if (code && !isBarcode(code)) return { error: 'Bad barcode' }
-    return code ? { action, name: trimmed, barcode: code } : { action, name: trimmed }
+    const add: ScaleAdd = { action, name: trimmed }
+    if (code) add.barcode = code
+    if (unit === 'piece') {
+      add.unit = 'piece'
+      if (typeof pieceGrams === 'number' && pieceGrams > 0 && pieceGrams < 5000) add.pieceGrams = pieceGrams
+    }
+    return add
+  }
+  if (action === 'undo') {
+    if (typeof entryId !== 'string' || !UUID.test(entryId)) return { error: 'Bad entry' }
+    return { action, entryId }
   }
   if (action === 'link') {
     if (!isBarcode(code)) return { error: 'Bad barcode' }
