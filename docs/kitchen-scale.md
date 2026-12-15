@@ -1,6 +1,6 @@
 # Kitchen scale
 
-A 7" touchscreen food tracker for the kitchen counter. Put food on it, tap the item (or scan its barcode), take what you need, and it logs the calories and takes it out of your pantry.
+A 5" touchscreen food tracker for the kitchen counter. Put food on it, tap the item (or scan its barcode), take what you need, and it logs the calories and takes it out of your pantry.
 
 **One device, two ways to use it:**
 
@@ -13,7 +13,7 @@ The firmware is in [`firmware/pantry-scale`](../firmware/pantry-scale).
 
 | Part | Notes |
 | --- | --- |
-| ESP32-8048S070C | 7" 800 × 480 capacitive touchscreen with an ESP32-S3, 8 MB PSRAM and a microSD slot |
+| ESP32-8048S050C | 5" 800 × 480 capacitive touchscreen with an ESP32-S3, 8 MB PSRAM and a microSD slot. The 7" ESP32-8048S070C works too (see below). |
 | 5 kg load cell | the usual bar type, with a top plate and a base |
 | SparkFun Qwiic Scale (NAU7802) | reads the load cell over I2C |
 | GM65 barcode scanner | set to serial (UART) output |
@@ -33,7 +33,7 @@ The screen board uses almost every pin, so everything shares what's left. The to
 | GM65 5V / GND | P1 5V / GND |
 | Load cell red / black / white / green | NAU7802 E+ / E- / A- / A+ |
 
-Don't do the "touch interrupt" hardware mod some guides mention: it uses IO18, which the scanner needs.
+Both boards have the same headers, so the wiring is the same for 5" and 7". Don't do the "touch interrupt" hardware mod some guides mention: it uses IO18, which the scanner needs.
 
 ## Build and flash
 
@@ -41,7 +41,8 @@ Don't do the "touch interrupt" hardware mod some guides mention: it uses IO18, w
 2. Install these libraries: **lvgl** 9.2, **LovyanGFX**, **ArduinoJson** 7, **SparkFun Qwiic Scale NAU7802**.
 3. Copy `firmware/pantry-scale/lv_conf.h` into your Arduino `libraries` folder, next to the `lvgl` folder.
 4. Open `firmware/pantry-scale/pantry-scale.ino`. Pick the board **ESP32S3 Dev Module**, with **PSRAM: OPI PSRAM**, **Flash Size: 16MB** and **Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)**.
-5. Upload.
+5. Using the 7" board? Change `#define BOARD BOARD_5_INCH` to `BOARD_7_INCH` in `config.h`.
+6. Upload.
 
 ## Set it up
 
@@ -75,7 +76,7 @@ Don't do the "touch interrupt" hardware mod some guides mention: it uses IO18, w
 
 ## Another screen
 
-The screens are drawn for 800 × 480 and scale to fit. For another ESP32-S3 RGB panel, change the panel pins in `display.h` and `SCREEN_W` / `SCREEN_H` in `config.h`.
+The 5" and 7" boards are built in: pick one with `BOARD` in `config.h`. The screens are drawn for 800 × 480 and scale to fit, so for another ESP32-S3 RGB panel, add its pins to `display.h` and set `SCREEN_W` / `SCREEN_H` in `config.h`.
 
 ## Troubleshooting
 
