@@ -4,7 +4,7 @@
 #define BOARD_5_INCH 5   // ESP32-8048S050C
 #define BOARD_7_INCH 7   // ESP32-8048S070C
 #ifndef BOARD
-#define BOARD BOARD_5_INCH
+#define BOARD BOARD_7_INCH
 #endif
 #pragma once
 
