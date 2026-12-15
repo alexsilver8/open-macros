@@ -31,7 +31,7 @@ The phone app keeps working as before.
 | Two flat boards | The load cell is screwed between them: one is the base, one is the plate you put food on |
 | USB cable and phone charger | Powers everything |
 
-Physical Use and Refill buttons are optional. The board only has one spare pin left (GPIO 26, on the speaker connector), so the buttons are on the screen by default. To add one, set `PIN_BUTTON_USE` or `PIN_BUTTON_REFILL` near the top of the sketch.
+No buttons to wire: Use, Refill, Done and Cancel are all on the touchscreen.
 
 ## Wiring
 
