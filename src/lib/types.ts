@@ -22,6 +22,12 @@ export interface Food extends Macros {
   packSize: number | null
   /** How many packs you want at home before it counts as running low. */
   keepAtLeast: number
+  /** More barcodes for the same item, such as other brands of rice. */
+  linkedBarcodes: string[]
+  /** What one piece weighs, so the kitchen scale can count pieces (about 60 g for an egg). */
+  pieceGrams: number | null
+  /** Shown in the list on the kitchen scale's screen, for loose food with no barcode. */
+  onScale: boolean
 }
 
 export type FoodDraft = Omit<Food, 'id'> & { id?: string }

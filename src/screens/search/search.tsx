@@ -11,6 +11,7 @@ import type { Entry, Food, Meal } from '@/lib/types'
 import { LogFoodSheet } from '@/screens/log-food-sheet/log-food-sheet'
 import { LogMealSheet } from '@/screens/log-meal-sheet/log-meal-sheet'
 import { BarcodeScanner } from '@/screens/barcode-scanner/barcode-scanner'
+import { LinkBarcodeSheet } from '@/screens/link-barcode-sheet/link-barcode-sheet'
 import type { FoodPrefill } from '@/screens/food-form/food-form.types'
 import type { Lookup, OpenSheet, ResultRowProps } from '@/screens/search/search.types'
 
@@ -64,6 +65,7 @@ export function Search() {
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<OpenSheet | null>(null)
   const [logDismissed, setLogDismissed] = useState(false)
+  const [linking, setLinking] = useState<string | null>(null)
   const [scanning, setScanning] = useState(params.get('scan') === '1')
   const [lookup, setLookup] = useState<Lookup | null>(null)
 
@@ -114,11 +116,13 @@ export function Search() {
       .catch(() => setLookup({ barcode, status: 'error' }))
   }
 
-  // A barcode you've saved before goes straight to the amount sheet; a new one is looked up.
+  // A barcode you've saved before goes straight to the amount sheet. A new one asks
+  // which item it is first, so other brands of rice count as Rice; or it's looked up.
   const onScanned = (barcode: string) => {
     setScanning(false)
     const saved = findByBarcode(foodList, barcode)
     if (saved) openFood(saved)
+    else if (foodList.length > 0) setLinking(barcode)
     else lookUp(barcode)
   }
 
@@ -237,6 +241,22 @@ export function Search() {
       </section>
 
       {scanning && <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />}
+      {linking && (
+        <LinkBarcodeSheet
+          barcode={linking}
+          foods={foodList}
+          onLinked={(food) => {
+            setLinking(null)
+            openFood(food)
+          }}
+          onNew={() => {
+            const barcode = linking
+            setLinking(null)
+            lookUp(barcode)
+          }}
+          onClose={() => setLinking(null)}
+        />
+      )}
       {sheet?.kind === 'food' && (
         <LogFoodSheet item={sheet.item} day={day} onClose={closeSheet} onDone={done} />
       )}

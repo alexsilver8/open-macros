@@ -38,6 +38,11 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
   const [carbs, setCarbs] = useState(food ? toInputValue(food.carbs) : fromScan(prefill?.per100g?.carbs))
   const [fat, setFat] = useState(food ? toInputValue(food.fat) : fromScan(prefill?.per100g?.fat))
   const [barcode, setBarcode] = useState(food?.barcode ?? prefill?.barcode ?? null)
+  const [linked, setLinked] = useState<string[]>(food?.linkedBarcodes ?? [])
+  const [onScale, setOnScale] = useState(food?.onScale ?? false)
+  const [pieceGrams, setPieceGrams] = useState(
+    food?.pieceGrams != null ? toInputValue(food.pieceGrams) : /^eggs?$/i.test(food?.pieceName ?? '') ? '60' : '',
+  )
   // Until you type in it, the pack size follows the scan for whichever unit is picked.
   const [packSizeText, setPackSizeText] = useState<string | null>(
     food ? (food.packSize === null ? '' : toInputValue(food.packSize)) : null,
@@ -57,6 +62,7 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
   }
   const packAmount = packSize.trim() ? parseAmount(packSize) : null
   const allValid = Object.values(numbers).every((n) => n !== null)
+  const pieceGramsAmount = pieceGrams.trim() ? parseAmount(pieceGrams) : null
   const perLabel = unit === 'g' ? 'Per 100 g' : `Per ${pieceLabel(pieceName || null, 1)}`
 
   const submit = () => {
@@ -67,6 +73,7 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
     if (numbers.carbs === null) next.carbs = 'Enter a number'
     if (numbers.fat === null) next.fat = 'Enter a number'
     if (packSize.trim() && !packAmount) next.packSize = 'Enter a number, or leave it empty'
+    if (unit === 'piece' && pieceGrams.trim() && !pieceGramsAmount) next.pieceGrams = 'Enter a number, or leave it empty'
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -83,6 +90,9 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
         barcode,
         packSize: packAmount || null,
         keepAtLeast: food?.keepAtLeast ?? 1,
+        linkedBarcodes: linked,
+        onScale,
+        pieceGrams: unit === 'piece' ? pieceGramsAmount || null : null,
       },
       {
         onSuccess: (saved) =>
@@ -189,6 +199,31 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
           error={errors.packSize}
         />
 
+        {unit === 'piece' && (
+          <Field
+            label="What does one weigh? (for the kitchen scale)"
+            value={pieceGrams}
+            onChange={setPieceGrams}
+            inputMode="decimal"
+            suffix="g"
+            placeholder="60"
+            error={errors.pieceGrams}
+          />
+        )}
+
+        <label className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+          <span className="flex flex-col">
+            <span className="text-[15px] font-medium">Show on the kitchen scale</span>
+            <span className="text-[13px] text-muted">Pick it from the scale’s screen, for food with no barcode.</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={onScale}
+            onChange={(event) => setOnScale(event.target.checked)}
+            className="size-6 shrink-0 accent-brand"
+          />
+        </label>
+
         {barcode && (
           <div className="flex items-center justify-between rounded-2xl bg-card px-4 py-2">
             <span className="text-[13px] text-muted">
@@ -197,6 +232,24 @@ function FoodFormBody({ food, prefill, initialName, logDay, forStock }: FoodForm
             <button type="button" onClick={() => setBarcode(null)} className="h-11 text-[13px] font-medium text-danger">
               Remove
             </button>
+          </div>
+        )}
+
+        {linked.length > 0 && (
+          <div className="flex flex-col rounded-2xl bg-card px-4 py-1">
+            <span className="pt-2 text-[13px] text-muted">Other brands linked to this item</span>
+            {linked.map((code) => (
+              <div key={code} className="flex items-center justify-between">
+                <span className="text-[13px] text-ink">{code}</span>
+                <button
+                  type="button"
+                  onClick={() => setLinked(linked.filter((c) => c !== code))}
+                  className="h-11 text-[13px] font-medium text-danger"
+                >
+                  Unlink
+                </button>
+              </div>
+            ))}
           </div>
         )}
 

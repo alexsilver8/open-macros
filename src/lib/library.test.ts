@@ -3,6 +3,7 @@ import { toEntryItem } from '@/lib/macros'
 import {
   findByBarcode,
   lastAmount,
+  linkBarcode,
   mealFoods,
   mealItemsFromEntries,
   mostLogged,
@@ -11,7 +12,7 @@ import {
 import type { Entry, Food, Meal } from '@/lib/types'
 
 function food(id: string, name: string, unit: Food['unit'] = 'g'): Food {
-  return { id, name, unit, pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, kcal: 100, protein: 1, carbs: 1, fat: 1 }
+  return { id, name, unit, pieceName: null, barcode: null, packSize: null, keepAtLeast: 1, linkedBarcodes: [], pieceGrams: null, onScale: false, kcal: 100, protein: 1, carbs: 1, fat: 1 }
 }
 
 const rice = food('rice', 'Rice, cooked')
@@ -148,5 +149,20 @@ describe('findByBarcode', () => {
     const yogurt = { ...food('yogurt', 'Greek yogurt'), barcode: '5000159407236' }
     expect(findByBarcode([rice, yogurt], '5000159407236')?.id).toBe('yogurt')
     expect(findByBarcode([rice, yogurt], '0000000000000')).toBeUndefined()
+  })
+
+  it('finds a food through another brand linked to it', () => {
+    const pasta = { ...food('pasta', 'Pasta'), barcode: '5000000000001', linkedBarcodes: ['8000000000002'] }
+    expect(findByBarcode([rice, pasta], '8000000000002')?.id).toBe('pasta')
+  })
+})
+
+describe('linkBarcode', () => {
+  it('adds the barcode once', () => {
+    const pasta = { ...food('pasta', 'Pasta'), barcode: '5000000000001' }
+    const linked = linkBarcode(pasta, '8000000000002')
+    expect(linked.linkedBarcodes).toEqual(['8000000000002'])
+    expect(linkBarcode(linked, '8000000000002')).toBe(linked)
+    expect(linkBarcode(pasta, '5000000000001')).toBe(pasta)
   })
 })

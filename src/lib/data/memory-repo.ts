@@ -89,7 +89,14 @@ function load(): DemoState {
 function upgrade(saved: DemoState): DemoState {
   return {
     ...saved,
-    foods: saved.foods.map((f) => ({ ...f, packSize: f.packSize ?? null, keepAtLeast: f.keepAtLeast ?? 1 })),
+    foods: saved.foods.map((f) => ({
+      ...f,
+      packSize: f.packSize ?? null,
+      keepAtLeast: f.keepAtLeast ?? 1,
+      linkedBarcodes: f.linkedBarcodes ?? [],
+      pieceGrams: f.pieceGrams ?? null,
+      onScale: f.onScale ?? false,
+    })),
     stock: saved.stock ?? [],
   }
 }

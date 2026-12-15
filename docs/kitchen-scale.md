@@ -1,5 +1,7 @@
 # Kitchen scale
 
+> This is the first version: a small screen, two buttons and a scanner. A version with a bigger touchscreen, item tiles (fruit, veg and your own items) and adding items on the scale is being designed. The app and server side of it are ready already.
+
 A small box on the kitchen counter: a scale with a barcode scanner and two buttons.
 
 - **Refill:** press Refill, scan the new pack, put it on the scale. It's added to your stock.
@@ -84,14 +86,15 @@ Serial Monitor also understands `tare` (zero the empty scale) and `weight` (prin
 
 - **Refill** adds one pack. If the food has a pack size in the app (it's filled in from the barcode when it can be), that's what's added. If not, it adds what the scale weighed, which includes the packaging.
 - **Use** logs the weight that went down between your two presses, at the food's calories per 100 g. It comes off the pack that expires first, the same as logging in the app. Delete the entry in the app and the stock goes back.
-- Foods counted in pieces, like eggs, aren't weighed. Log those in the app.
+- Foods counted in pieces, like eggs, are counted by weight. Set **What does one weigh?** on the food in the app (eggs are set to 60 g).
+- Another brand of something you have, like rice or pasta, counts as the same item once you've told the app which item it is. The app asks the first time you scan it.
 - If something goes wrong, the screen says so and nothing is saved. Press either button to cancel at any time; it also gives up after two minutes.
 
 ## Troubleshooting
 
 - **The scanner beeps but nothing happens.** It may be set to USB keyboard mode. Scan the "serial output" (UART/TTL) setup barcode in the GM65 manual.
 - **"Scale not connected".** The token is wrong or the scale was removed in Settings. Connect it again and update `secrets.h`.
-- **"Add it in the app first".** Scan that product with your phone once.
+- **"New barcode".** Scan that product with your phone once. The app asks which item it is, or adds it as a new one.
 - **Weights drift.** Make sure nothing touches the top plate, and calibrate again.
 
 ## Security note
