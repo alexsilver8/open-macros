@@ -104,3 +104,11 @@ export interface EntryStockUse {
   packId: string
   amount: number
 }
+
+/** A kitchen scale connected to your account. */
+export interface Scale {
+  id: string
+  name: string
+  /** When it last sent something, as an ISO timestamp. Null until it has. */
+  lastSeenAt: string | null
+}

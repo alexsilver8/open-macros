@@ -25,3 +25,6 @@ dist-ssr
 
 .env
 .env.local
+
+# Kitchen scale Wi-Fi password and token
+firmware/pantry-scale/secrets.h

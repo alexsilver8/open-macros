@@ -15,6 +15,7 @@ const keys = {
   day: (day: DayKey) => ['entries', 'day', day] as const,
   recent: ['entries', 'recent'] as const,
   stock: ['stock'] as const,
+  scales: ['scales'] as const,
 }
 
 /**
@@ -162,4 +163,25 @@ export function useFixPack() {
 
 export function useDeletePack() {
   return useStockMutation((id: string) => repo.deletePack(id))
+}
+
+export function useScales() {
+  return useQuery({ queryKey: keys.scales, queryFn: () => repo.getScales() })
+}
+
+function useScaleMutation<T, R>(fn: (input: T) => Promise<R>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.scales }),
+  })
+}
+
+/** Resolves to the new scale's token, which is shown once. */
+export function useConnectScale() {
+  return useScaleMutation((name: string) => repo.connectScale(name))
+}
+
+export function useRemoveScale() {
+  return useScaleMutation((id: string) => repo.removeScale(id))
 }

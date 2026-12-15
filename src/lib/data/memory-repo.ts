@@ -4,7 +4,7 @@ import { atTime, toDayKey } from '@/lib/dates'
 import { mealFoods } from '@/lib/library'
 import { toEntryItem } from '@/lib/macros'
 import { fixAmount } from '@/lib/stock'
-import type { Entry, Food, Meal, StockPack, Targets } from '@/lib/types'
+import type { Entry, Food, Meal, Scale, StockPack, Targets } from '@/lib/types'
 
 interface DemoState {
   targets: Targets
@@ -105,6 +105,9 @@ export function memoryRepo(): Repo {
       // Keep going in memory if storage is full or blocked.
     }
   }
+
+  // Demo scales live in memory only: there's no real scale to talk to.
+  let scales: Scale[] = []
 
   const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
 
@@ -212,6 +215,17 @@ export function memoryRepo(): Repo {
           return { ...p, uses: [...kept, ...added] }
         }),
       })
+    },
+
+    async getScales() {
+      return scales
+    },
+    async connectScale(name) {
+      scales = [...scales, { id: newId(), name, lastSeenAt: null }]
+      return 'demo0000000000000000000000000000'
+    },
+    async removeScale(id) {
+      scales = scales.filter((s) => s.id !== id)
     },
   }
 }

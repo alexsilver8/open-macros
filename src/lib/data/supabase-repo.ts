@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Repo } from '@/lib/data/repo.types'
 import { fixAmount } from '@/lib/stock'
-import type { Entry, EntryItem, Food, Meal, MealItem, StockPack, Targets } from '@/lib/types'
+import type { Entry, EntryItem, Food, Meal, MealItem, Scale, StockPack, Targets } from '@/lib/types'
 
 interface FoodRow {
   id: string
@@ -32,6 +32,12 @@ interface StockPackRow {
   amount_start: number
   binned_at: string | null
   stock_uses: StockUseRow[] | null
+}
+
+interface ScaleRow {
+  id: string
+  name: string
+  last_seen_at: string | null
 }
 
 interface MealRow {
@@ -264,6 +270,21 @@ export function supabaseRepo(db: SupabaseClient): Repo {
           .from('stock_uses')
           .insert(uses.map((u) => ({ pack_id: u.packId, entry_id: entryId, amount: u.amount }))),
       )
+    },
+
+    async getScales() {
+      const rows = unwrap(
+        await db.from('scales').select('id, name, last_seen_at').order('created_at').returns<ScaleRow[]>(),
+      )
+      return rows.map((row): Scale => ({ id: row.id, name: row.name, lastSeenAt: row.last_seen_at }))
+    },
+
+    async connectScale(name) {
+      return unwrap(await db.rpc('create_scale', { p_name: name })) as string
+    },
+
+    async removeScale(id) {
+      unwrap(await db.from('scales').delete().eq('id', id))
     },
   }
 }

@@ -7,6 +7,7 @@ Track what you eat each day, with calories and macros. Built to use on a phone, 
 - Scan a barcode to add a packaged food: it's looked up in [Open Food Facts](https://world.openfoodfacts.org) and fills in the form for you to check
 - Tick a few entries to save them as a meal you can log in one go
 - Keep track of your stock: scan what you buy and pick its expiry date. Logging food takes it off by itself, and Today shows what's expiring soon and what's running low
+- Optional kitchen scale (ESP32 + barcode scanner): scan and weigh what you take, and it's logged and taken off stock. See [docs/kitchen-scale.md](docs/kitchen-scale.md)
 - Each entry keeps its own numbers, so editing a food never changes your history
 - Days reset at midnight
 - Sign in with Google; only your account can use it
@@ -24,7 +25,7 @@ Demo mode keeps sample data in your browser. Nothing is sent anywhere.
 
 You need a free [Supabase](https://supabase.com) project and a Google Cloud project for the sign-in.
 
-1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql) and [`0003_stock.sql`](supabase/migrations/0003_stock.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
+1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql), [`0003_stock.sql`](supabase/migrations/0003_stock.sql) and [`0004_scale.sql`](supabase/migrations/0004_scale.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
 2. **Google sign-in key.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent screen (External, Testing, with your Gmail as a test user), then create an OAuth client ID of type **Web application**:
    - Authorized JavaScript origins: `https://open-macros.vercel.app` and `http://localhost:5173`
    - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
@@ -53,7 +54,8 @@ CI runs lint, typecheck, tests and build on every push to `main` and every pull 
 ## How the code is laid out
 
 ```
-api/            the Vercel function that looks barcodes up in Open Food Facts
+api/            Vercel functions: barcode lookup in Open Food Facts, and the kitchen scale
+firmware/       the kitchen scale's ESP32 code
 src/
   app/          routes and the sign-in gate
   screens/      one folder per screen (today, search, library, ...)
