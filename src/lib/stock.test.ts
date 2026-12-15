@@ -83,7 +83,7 @@ function food(over: Partial<Food> = {}): Food {
     pieceName: null,
     barcode: null,
     packSize: 500,
-    keepAtLeast: 1,
+    keepAtLeast: 1, linkedBarcodes: [], pieceGrams: null, onScale: false,
     kcal: 370,
     protein: 13,
     carbs: 60,
@@ -102,13 +102,13 @@ describe('stockGroups', () => {
   })
 
   it('is running low under the keep-at-least number, including when used up', () => {
-    const [group] = stockGroups([pack('a', null, 500, [500])], [food({ keepAtLeast: 1 })])
+    const [group] = stockGroups([pack('a', null, 500, [500])], [food({ keepAtLeast: 1, linkedBarcodes: [], pieceGrams: null, onScale: false })])
     expect(group.packs).toEqual([])
     expect(group.runningLow).toBe(true)
   })
 
   it('counts open packs when there is no pack size', () => {
-    const [group] = stockGroups([pack('a', null, 6), pack('b', null, 6, [1])], [food({ packSize: null, keepAtLeast: 0 })])
+    const [group] = stockGroups([pack('a', null, 6), pack('b', null, 6, [1])], [food({ packSize: null, keepAtLeast: 0, linkedBarcodes: [], pieceGrams: null, onScale: false })])
     expect(group.packsLeft).toBe(2)
     expect(group.runningLow).toBe(false)
   })

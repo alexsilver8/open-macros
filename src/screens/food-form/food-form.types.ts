@@ -29,4 +29,5 @@ export interface FoodFormErrors {
   carbs?: string
   fat?: string
   packSize?: string
+  pieceGrams?: string
 }

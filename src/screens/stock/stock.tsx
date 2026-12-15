@@ -14,6 +14,7 @@ import { useNow } from '@/lib/use-now'
 import type { FoodPrefill } from '@/screens/food-form/food-form.types'
 import { AddStockSheet } from '@/screens/add-stock-sheet/add-stock-sheet'
 import { BarcodeScanner } from '@/screens/barcode-scanner/barcode-scanner'
+import { LinkBarcodeSheet } from '@/screens/link-barcode-sheet/link-barcode-sheet'
 import { FoodStockSheet } from '@/screens/food-stock-sheet/food-stock-sheet'
 import type { StockLookup, StockRowProps } from '@/screens/stock/stock.types'
 
@@ -56,6 +57,7 @@ export function Stock() {
   const [adding, setAdding] = useState(addParam !== null)
   const [pickedId, setPickedId] = useState<string | undefined>(addParam ?? undefined)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [linking, setLinking] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [lookup, setLookup] = useState<StockLookup | null>(null)
   const picked = foodList.find((f) => f.id === pickedId)
@@ -88,11 +90,13 @@ export function Stock() {
       .catch(() => setLookup({ barcode, status: 'error' }))
   }
 
-  // A food you already have goes straight to the date step; a new one is set up first.
+  // A food you already have goes straight to the date step. A new barcode asks which
+  // item it is first, so other brands count as one item; or a new food is set up.
   const onScanned = (barcode: string) => {
     setScanning(false)
     const saved = findByBarcode(foodList, barcode)
     if (saved) startAdding(saved.id)
+    else if (foodList.length > 0) setLinking(barcode)
     else lookUp(barcode)
   }
 
@@ -171,6 +175,22 @@ export function Stock() {
       )}
 
       {scanning && <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />}
+      {linking && (
+        <LinkBarcodeSheet
+          barcode={linking}
+          foods={foodList}
+          onLinked={(food) => {
+            setLinking(null)
+            startAdding(food.id)
+          }}
+          onNew={() => {
+            const barcode = linking
+            setLinking(null)
+            lookUp(barcode)
+          }}
+          onClose={() => setLinking(null)}
+        />
+      )}
       {adding && (foods.isSuccess || !pickedId) && (
         <AddStockSheet
           foods={foodList}

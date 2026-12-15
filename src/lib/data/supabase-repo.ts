@@ -13,6 +13,10 @@ interface FoodRow {
   /** Missing until the v1.2 database update has run. */
   pack_size?: number | null
   keep_at_least?: number
+  /** Missing until the v1.4 database update has run. */
+  linked_barcodes?: string[] | null
+  piece_grams?: number | null
+  on_scale?: boolean
   kcal: number
   protein: number
   carbs: number
@@ -63,9 +67,12 @@ const STOCK_COLUMNS = 'id, food_id, expires_on, amount_start, binned_at, stock_u
 
 /** Set once a food comes back with the stock columns, so saving works before the v1.2 update. */
 let hasStockColumns = false
+/** The same for the v1.4 columns: linked barcodes and grams per piece. */
+let hasLinkColumns = false
 
 function toFood(row: FoodRow): Food {
   if ('pack_size' in row) hasStockColumns = true
+  if ('linked_barcodes' in row) hasLinkColumns = true
   return {
     id: row.id,
     name: row.name,
@@ -74,6 +81,9 @@ function toFood(row: FoodRow): Food {
     barcode: row.barcode ?? null,
     packSize: row.pack_size == null ? null : Number(row.pack_size),
     keepAtLeast: row.keep_at_least == null ? 1 : Number(row.keep_at_least),
+    linkedBarcodes: row.linked_barcodes ?? [],
+    pieceGrams: row.piece_grams == null ? null : Number(row.piece_grams),
+    onScale: row.on_scale ?? false,
     kcal: Number(row.kcal),
     protein: Number(row.protein),
     carbs: Number(row.carbs),
@@ -168,6 +178,13 @@ export function supabaseRepo(db: SupabaseClient): Repo {
         ...(food.barcode ? { barcode: food.barcode } : {}),
         ...(hasStockColumns || food.packSize !== null || food.keepAtLeast !== 1
           ? { pack_size: food.packSize, keep_at_least: food.keepAtLeast }
+          : {}),
+        ...(hasLinkColumns || food.linkedBarcodes.length > 0 || food.pieceGrams !== null || food.onScale
+          ? {
+              linked_barcodes: food.linkedBarcodes,
+              piece_grams: food.unit === 'piece' ? food.pieceGrams : null,
+              on_scale: food.onScale,
+            }
           : {}),
       }
       const query = food.id

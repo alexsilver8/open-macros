@@ -88,9 +88,15 @@ export function lastAmount(entries: Entry[], food: Food): number {
   return best?.amount ?? (food.unit === 'g' ? 100 : 1)
 }
 
-/** The food in your library with this barcode, if you've saved one. */
+/** The food in your library with this barcode, or with it linked as another brand. */
 export function findByBarcode(foods: Food[], barcode: string): Food | undefined {
-  return foods.find((food) => food.barcode === barcode)
+  return foods.find((food) => food.barcode === barcode || food.linkedBarcodes.includes(barcode))
+}
+
+/** The food with one more barcode linked to it, such as another brand of rice. */
+export function linkBarcode(food: Food, barcode: string): Food {
+  if (food.barcode === barcode || food.linkedBarcodes.includes(barcode)) return food
+  return { ...food, linkedBarcodes: [...food.linkedBarcodes, barcode] }
 }
 
 /** Each saved meal item with its food, skipping foods that have since been deleted. */

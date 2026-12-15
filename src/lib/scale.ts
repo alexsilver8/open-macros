@@ -1,33 +1,38 @@
-// The kitchen scale: an ESP32 with a load cell and a barcode scanner.
+// The kitchen scale: an ESP32 with a touchscreen, a load cell and a barcode scanner.
 // Shared by the browser and the /api/scale function, so it imports nothing.
 
 export type ScaleAction = 'use' | 'refill'
 
-/** What the scale sends to /api/scale. */
-export interface ScaleEvent {
-  action: ScaleAction
-  barcode: string
-  /** Grams taken out for `use`, or what the pack weighed for `refill`. */
-  grams: number
-}
+/** What the scale sends to /api/scale: a scanned barcode, or a food picked on its screen. */
+export type ScaleEvent = { action: ScaleAction; grams: number } & (
+  | { barcode: string; foodId?: undefined }
+  | { foodId: string; barcode?: undefined }
+)
 
-/** What /api/scale answers. `message` is short enough for the scale's small screen. */
+/** What /api/scale answers. `message` is short enough for the scale's screen. */
 export interface ScaleReply {
   ok: boolean
   message: string
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** Checks a request body from the scale. Returns the event, or a short message saying what's wrong. */
 export function parseScaleEvent(body: unknown): ScaleEvent | { error: string } {
   if (typeof body !== 'object' || body === null) return { error: 'Send JSON' }
-  const { action, barcode, grams } = body as Record<string, unknown>
+  const { action, barcode, foodId, grams } = body as Record<string, unknown>
   if (action !== 'use' && action !== 'refill') return { error: 'Unknown action' }
+  const n = typeof grams === 'string' ? Number(grams) : grams
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 5000) return { error: 'Weight looks wrong' }
+  const rounded = Math.round(n)
+  if (typeof foodId === 'string' && foodId) {
+    if (!UUID.test(foodId)) return { error: 'Bad item' }
+    return { action, foodId, grams: rounded }
+  }
   if (typeof barcode !== 'string' || !/^\d{8,14}$/.test(barcode.replace(/\D/g, ''))) {
     return { error: 'Bad barcode' }
   }
-  const n = typeof grams === 'string' ? Number(grams) : grams
-  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 5000) return { error: 'Weight looks wrong' }
-  return { action, barcode: barcode.replace(/\D/g, ''), grams: Math.round(n) }
+  return { action, barcode: barcode.replace(/\D/g, ''), grams: rounded }
 }
 
 /** The token from an `Authorization: Bearer <token>` header, or null. */

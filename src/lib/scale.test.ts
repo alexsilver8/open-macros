@@ -29,6 +29,20 @@ describe('parseScaleEvent', () => {
   })
 })
 
+describe('parseScaleEvent with a picked item', () => {
+  it('accepts a food id instead of a barcode', () => {
+    expect(parseScaleEvent({ action: 'refill', foodId: 'e1cf7e48-bb35-4cd4-8e11-cb0587277ab8', grams: 380 })).toEqual({
+      action: 'refill',
+      foodId: 'e1cf7e48-bb35-4cd4-8e11-cb0587277ab8',
+      grams: 380,
+    })
+  })
+
+  it('turns away an id that is not one', () => {
+    expect(parseScaleEvent({ action: 'use', foodId: 'rice', grams: 10 })).toEqual({ error: 'Bad item' })
+  })
+})
+
 describe('bearerToken', () => {
   it('reads the token', () => {
     expect(bearerToken('Bearer abcdef0123456789abcdef')).toBe('abcdef0123456789abcdef')

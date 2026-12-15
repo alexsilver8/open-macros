@@ -34,6 +34,22 @@ describe('/api/scale', () => {
     expect(sent).toEqual({ p_token: TOKEN, p_action: 'use', p_barcode: '5000159407236', p_grams: 45 })
   })
 
+  it('lists the items for the screen', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://db.test')
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x')
+    const items = [{ id: 'a', name: 'Eggs' }]
+    const fetch = vi.fn(async () => Response.json({ ok: true, items }))
+    vi.stubGlobal('fetch', fetch)
+    const { default: handler } = await import('../../api/scale')
+
+    const response = await handler.fetch(
+      new Request('https://example.test/api/scale', { headers: { Authorization: `Bearer ${TOKEN}` } }),
+    )
+
+    expect(await response.json()).toEqual({ ok: true, items })
+    expect(fetch).toHaveBeenCalledWith('https://db.test/rest/v1/rpc/scale_items', expect.anything())
+  })
+
   it('turns away a request with no token', async () => {
     const response = await call({ action: 'use', barcode: '5000159407236', grams: 45 }, '')
     expect(response.status).toBe(401)
