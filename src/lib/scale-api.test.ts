@@ -50,6 +50,26 @@ describe('/api/scale', () => {
     expect(fetch).toHaveBeenCalledWith('https://db.test/rest/v1/rpc/scale_items', expect.anything())
   })
 
+  it('adds an item with the numbers from Open Food Facts', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://db.test')
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x')
+    const fetch = vi.fn(async (url: string) =>
+      url.includes('openfoodfacts')
+        ? Response.json({
+            status: 1,
+            product: { product_name: 'Oat drink', nutriments: { 'energy-kcal_100g': 47, proteins_100g: 1 }, product_quantity: 1000 },
+          })
+        : Response.json({ ok: true, message: 'Added Oat milk', id: 'x' }),
+    )
+    vi.stubGlobal('fetch', fetch)
+
+    const response = await call({ action: 'add', name: 'Oat milk', barcode: '5099999999990' })
+
+    expect(response.status).toBe(200)
+    const rpcCall = (fetch.mock.calls as unknown as [string, RequestInit][]).find(([url]) => url.includes('scale_add_item'))
+    expect(JSON.parse(rpcCall?.[1].body as string)).toMatchObject({ p_name: 'Oat milk', p_kcal: 47, p_protein: 1 })
+  })
+
   it('turns away a request with no token', async () => {
     const response = await call({ action: 'use', barcode: '5000159407236', grams: 45 }, '')
     expect(response.status).toBe(401)

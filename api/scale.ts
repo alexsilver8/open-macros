@@ -1,9 +1,13 @@
-// GET  /api/scale  the items to show on the scale's screen
-// POST /api/scale  a Use or Refill from the scale
+// GET  /api/scale                  the items to show on the scale's screen
+// GET  /api/scale?barcode=...      a name to suggest for a new barcode (Open Food Facts)
+// POST /api/scale                  a Use or Refill, or adding an item or linking a barcode
 // Called by the kitchen scale (firmware/pantry-scale). The scale sends its own
 // token, made in Settings, and this passes the request on to the database,
 // which checks the token. See docs/kitchen-scale.md.
-import { bearerToken, parseScaleEvent, type ScaleReply } from '../src/lib/scale.js'
+import { OFF_FIELDS, parseOffProduct, type BarcodeLookup } from '../src/lib/off.js'
+import { bearerToken, parseScaleChange, parseScaleEvent, type ScaleReply } from '../src/lib/scale.js'
+
+const USER_AGENT = 'open-macros/1.4 (https://github.com/alexsilver8/open-macros)'
 
 // Vercel gives functions the project's environment variables. Read through
 // globalThis because this folder is type-checked with the browser's types.
@@ -36,15 +40,57 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Respons
   return Response.json(result, { status: result.ok ? 200 : 422 })
 }
 
+/** Looks a barcode up in Open Food Facts. Never throws: an error counts as not found. */
+async function lookUp(barcode: string): Promise<BarcodeLookup> {
+  try {
+    const response = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=${OFF_FIELDS}`,
+      { headers: { 'User-Agent': USER_AGENT } },
+    )
+    return parseOffProduct(barcode, await response.json().catch(() => null))
+  } catch {
+    return { found: false, barcode }
+  }
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
     const token = bearerToken(request.headers.get('Authorization'))
     if (!token) return reply({ ok: false, message: 'Scale not connected' }, 401)
 
-    if (request.method === 'GET') return rpc('scale_items', { p_token: token })
+    if (request.method === 'GET') {
+      const barcode = new URL(request.url).searchParams.get('barcode')
+      if (barcode === null) return rpc('scale_items', { p_token: token })
+      if (!/^\d{8,14}$/.test(barcode)) return reply({ ok: false, message: 'Bad barcode' }, 400)
+      const found = await lookUp(barcode)
+      return Response.json({ ok: true, message: '', name: found.found ? found.name : '' })
+    }
     if (request.method !== 'POST') return reply({ ok: false, message: 'Use GET or POST' }, 405)
 
-    const event = parseScaleEvent(await request.json().catch(() => null))
+    const body: unknown = await request.json().catch(() => null)
+    const action = (body as { action?: unknown } | null)?.action
+    if (action === 'add' || action === 'link') {
+      const change = parseScaleChange(body)
+      if ('error' in change) return reply({ ok: false, message: change.error }, 400)
+      if (change.action === 'link') {
+        return rpc('scale_link_barcode', { p_token: token, p_barcode: change.barcode, p_food_id: change.foodId })
+      }
+      // The numbers come from Open Food Facts when it knows the barcode, never from the scale.
+      const found = change.barcode ? await lookUp(change.barcode) : null
+      const per = found?.found ? found.per100g : null
+      return rpc('scale_add_item', {
+        p_token: token,
+        p_name: change.name,
+        p_barcode: change.barcode ?? null,
+        p_kcal: per?.kcal ?? 0,
+        p_protein: per?.protein ?? 0,
+        p_carbs: per?.carbs ?? 0,
+        p_fat: per?.fat ?? 0,
+        p_pack_size: found?.found ? found.pack.grams : null,
+      })
+    }
+
+    const event = parseScaleEvent(body)
     if ('error' in event) return reply({ ok: false, message: event.error }, 400)
 
     return rpc('scale_event', {

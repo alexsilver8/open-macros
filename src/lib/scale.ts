@@ -35,6 +35,42 @@ export function parseScaleEvent(body: unknown): ScaleEvent | { error: string } {
   return { action, barcode: barcode.replace(/\D/g, ''), grams: rounded }
 }
 
+/** The scale adds a new item: one you named on its screen, maybe with a barcode you scanned. */
+export interface ScaleAdd {
+  action: 'add'
+  name: string
+  barcode?: string
+}
+
+/** The scale links a new barcode to an item you already have ("Which item is this?"). */
+export interface ScaleLink {
+  action: 'link'
+  barcode: string
+  foodId: string
+}
+
+const digits = (value: unknown) => (typeof value === 'string' ? value.replace(/\D/g, '') : '')
+const isBarcode = (code: string) => /^\d{8,14}$/.test(code)
+
+/** Checks an add or link request from the scale. */
+export function parseScaleChange(body: unknown): ScaleAdd | ScaleLink | { error: string } {
+  if (typeof body !== 'object' || body === null) return { error: 'Send JSON' }
+  const { action, name, barcode, foodId } = body as Record<string, unknown>
+  const code = digits(barcode)
+  if (action === 'add') {
+    const trimmed = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (!trimmed) return { error: 'Type a name' }
+    if (code && !isBarcode(code)) return { error: 'Bad barcode' }
+    return code ? { action, name: trimmed, barcode: code } : { action, name: trimmed }
+  }
+  if (action === 'link') {
+    if (!isBarcode(code)) return { error: 'Bad barcode' }
+    if (typeof foodId !== 'string' || !UUID.test(foodId)) return { error: 'Bad item' }
+    return { action, barcode: code, foodId }
+  }
+  return { error: 'Unknown action' }
+}
+
 /** The token from an `Authorization: Bearer <token>` header, or null. */
 export function bearerToken(header: string | null): string | null {
   const match = /^Bearer\s+([A-Za-z0-9]{16,128})$/.exec(header?.trim() ?? '')

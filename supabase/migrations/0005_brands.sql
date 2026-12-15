@@ -4,8 +4,9 @@
 -- Different brands of rice or pasta can count as one item: each food keeps
 -- the barcodes of other brands you've linked to it. Foods counted in pieces,
 -- like eggs, can say what one weighs, so the kitchen scale can count them.
--- Foods marked `on_scale` show in a list on the scale's screen, for picking
--- loose food that has no barcode.
+-- Foods marked `on_scale` show as tiles on the scale's screen, for picking
+-- loose food that has no barcode. The scale can also add items and link
+-- new barcodes itself.
 
 alter table public.foods add column if not exists linked_barcodes text[] not null default '{}';
 alter table public.foods add column if not exists piece_grams numeric check (piece_grams > 0);
@@ -106,7 +107,8 @@ begin
     limit 1;
   end if;
   if not found then
-    return jsonb_build_object('ok', false, 'message', 'Add it in the app first');
+    -- The scale then asks which item it is, or adds a new one.
+    return jsonb_build_object('ok', false, 'code', 'unknown', 'message', 'New barcode');
   end if;
   if v_food.unit = 'piece' and v_food.piece_grams is null then
     return jsonb_build_object('ok', false, 'message', 'Set its weight in app');
@@ -192,3 +194,98 @@ $$;
 
 revoke all on function public.scale_event(text, text, text, numeric, uuid) from public;
 grant execute on function public.scale_event(text, text, text, numeric, uuid) to anon, authenticated;
+
+-- Adds an item from the scale's screen: a new barcode, or the "+ Add" tile.
+-- The name comes from the scale; the numbers from Open Food Facts when /api/scale
+-- found the barcode there, otherwise 0 until you fill them in in the app.
+-- Items with no barcode are shown on the scale's screen straight away.
+create or replace function public.scale_add_item(
+  p_token text, p_name text, p_barcode text default null,
+  p_kcal numeric default 0, p_protein numeric default 0, p_carbs numeric default 0, p_fat numeric default 0,
+  p_pack_size numeric default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_scale public.scales;
+  v_name text := left(trim(coalesce(p_name, '')), 80);
+  v_barcode text := nullif(regexp_replace(coalesce(p_barcode, ''), '\D', '', 'g'), '');
+  v_food public.foods;
+begin
+  select * into v_scale from public.scales where token_hash = public.scale_token_hash(p_token);
+  if not found then
+    return jsonb_build_object('ok', false, 'message', 'Scale not connected');
+  end if;
+  if v_name = '' then
+    return jsonb_build_object('ok', false, 'message', 'Type a name');
+  end if;
+  if length(v_barcode) = 12 then
+    v_barcode := '0' || v_barcode;
+  end if;
+
+  -- Already known? Then that's the item.
+  if v_barcode is not null then
+    select * into v_food from public.foods
+    where user_id = v_scale.user_id and (barcode = v_barcode or v_barcode = any(linked_barcodes))
+    limit 1;
+    if found then
+      return jsonb_build_object('ok', true, 'id', v_food.id, 'name', v_food.name, 'message', 'Already added');
+    end if;
+  end if;
+
+  insert into public.foods (user_id, name, unit, kcal, protein, carbs, fat, barcode, pack_size, on_scale)
+  values (
+    v_scale.user_id, v_name, 'g',
+    greatest(coalesce(p_kcal, 0), 0), greatest(coalesce(p_protein, 0), 0),
+    greatest(coalesce(p_carbs, 0), 0), greatest(coalesce(p_fat, 0), 0),
+    v_barcode, case when p_pack_size > 0 then p_pack_size end, v_barcode is null
+  )
+  returning * into v_food;
+  return jsonb_build_object('ok', true, 'id', v_food.id, 'name', v_food.name, 'message', 'Added ' || v_food.name);
+end;
+$$;
+
+-- "Which item is this?" on the scale: links a new barcode to an item you have.
+create or replace function public.scale_link_barcode(p_token text, p_barcode text, p_food_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_scale public.scales;
+  v_barcode text := regexp_replace(coalesce(p_barcode, ''), '\D', '', 'g');
+  v_food public.foods;
+begin
+  select * into v_scale from public.scales where token_hash = public.scale_token_hash(p_token);
+  if not found then
+    return jsonb_build_object('ok', false, 'message', 'Scale not connected');
+  end if;
+  if length(v_barcode) = 12 then
+    v_barcode := '0' || v_barcode;
+  end if;
+  if length(v_barcode) < 8 then
+    return jsonb_build_object('ok', false, 'message', 'Bad barcode');
+  end if;
+  update public.foods
+  set linked_barcodes = array_append(linked_barcodes, v_barcode), updated_at = now()
+  where user_id = v_scale.user_id and id = p_food_id
+    and barcode is distinct from v_barcode and not (v_barcode = any(linked_barcodes))
+  returning * into v_food;
+  if not found then
+    select * into v_food from public.foods where user_id = v_scale.user_id and id = p_food_id;
+    if not found then
+      return jsonb_build_object('ok', false, 'message', 'Item not found');
+    end if;
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_food.id, 'name', v_food.name, 'message', 'Linked to ' || v_food.name);
+end;
+$$;
+
+revoke all on function public.scale_add_item(text, text, text, numeric, numeric, numeric, numeric, numeric) from public;
+grant execute on function public.scale_add_item(text, text, text, numeric, numeric, numeric, numeric, numeric) to anon, authenticated;
+revoke all on function public.scale_link_barcode(text, text, uuid) from public;
+grant execute on function public.scale_link_barcode(text, text, uuid) to anon, authenticated;
