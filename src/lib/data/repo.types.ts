@@ -7,6 +7,7 @@ import type {
   Meal,
   MealDraft,
   NewStockPacks,
+  Scale,
   StockPack,
   Targets,
 } from '@/lib/types'
@@ -40,6 +41,12 @@ export interface Repo {
   deletePack(id: string): Promise<void>
   /** Replaces what a logged entry took from stock. Deleting the entry puts it all back. */
   setEntryStockUses(entryId: string, uses: EntryStockUse[]): Promise<void>
+
+  /** Kitchen scales connected to your account. */
+  getScales(): Promise<Scale[]>
+  /** Connects a new scale and returns its token. The token is only ever shown this once. */
+  connectScale(name: string): Promise<string>
+  removeScale(id: string): Promise<void>
 }
 
 export interface Account {
