@@ -8,7 +8,7 @@ Track what you eat each day, with calories and macros. Built to use on a phone, 
 - Tick a few entries to save them as a meal you can log in one go
 - Keep track of your stock: scan what you buy and pick its expiry date. Logging food takes it off by itself, and Today shows what's expiring soon and what's running low
 - Different brands of the same thing (rice, pasta) count as one item: the first scan of a new barcode asks which item it is
-- Optional kitchen scale (ESP32 touchscreen + barcode scanner): scan or tap an item, weigh what you take, and it's logged and taken off stock. See [docs/kitchen-scale.md](docs/kitchen-scale.md)
+- Optional kitchen scale: a 7" touchscreen food tracker that weighs and scans. It works on its own from a microSD card, and with a token from Settings it syncs with the app. See [docs/kitchen-scale.md](docs/kitchen-scale.md)
 - Each entry keeps its own numbers, so editing a food never changes your history
 - Days reset at midnight
 - Sign in with Google; only your account can use it
@@ -26,7 +26,7 @@ Demo mode keeps sample data in your browser. Nothing is sent anywhere.
 
 You need a free [Supabase](https://supabase.com) project and a Google Cloud project for the sign-in.
 
-1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql), [`0003_stock.sql`](supabase/migrations/0003_stock.sql), [`0004_scale.sql`](supabase/migrations/0004_scale.sql) and [`0005_brands.sql`](supabase/migrations/0005_brands.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
+1. **Database.** In Supabase, open SQL Editor, paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it, then do the same, in order, with [`0002_barcodes.sql`](supabase/migrations/0002_barcodes.sql), [`0003_stock.sql`](supabase/migrations/0003_stock.sql), [`0004_scale.sql`](supabase/migrations/0004_scale.sql) and [`0005_brands.sql`](supabase/migrations/0005_brands.sql), [`0006_scale_screen.sql`](supabase/migrations/0006_scale_screen.sql). It creates the tables and the rules that keep each person's data private, and gives a new account starter foods and targets.
 2. **Google sign-in key.** In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the OAuth consent screen (External, Testing, with your Gmail as a test user), then create an OAuth client ID of type **Web application**:
    - Authorized JavaScript origins: `https://open-macros.vercel.app` and `http://localhost:5173`
    - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`

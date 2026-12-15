@@ -1,5 +1,6 @@
 // GET  /api/scale                  the items to show on the scale's screen
 // GET  /api/scale?barcode=...      a name to suggest for a new barcode (Open Food Facts)
+// GET  /api/scale?since=ISO-time   everything the screens show: targets, items, stock, entries
 // POST /api/scale                  a Use or Refill, or adding an item or linking a barcode
 // Called by the kitchen scale (firmware/pantry-scale). The scale sends its own
 // token, made in Settings, and this passes the request on to the database,
@@ -59,7 +60,13 @@ export default {
     if (!token) return reply({ ok: false, message: 'Scale not connected' }, 401)
 
     if (request.method === 'GET') {
-      const barcode = new URL(request.url).searchParams.get('barcode')
+      const params = new URL(request.url).searchParams
+      const since = params.get('since')
+      if (since !== null) {
+        if (Number.isNaN(Date.parse(since))) return reply({ ok: false, message: 'Bad time' }, 400)
+        return rpc('scale_snapshot', { p_token: token, p_since: since })
+      }
+      const barcode = params.get('barcode')
       if (barcode === null) return rpc('scale_items', { p_token: token })
       if (!/^\d{8,14}$/.test(barcode)) return reply({ ok: false, message: 'Bad barcode' }, 400)
       const found = await lookUp(barcode)
@@ -69,9 +76,10 @@ export default {
 
     const body: unknown = await request.json().catch(() => null)
     const action = (body as { action?: unknown } | null)?.action
-    if (action === 'add' || action === 'link') {
+    if (action === 'add' || action === 'link' || action === 'undo') {
       const change = parseScaleChange(body)
       if ('error' in change) return reply({ ok: false, message: change.error }, 400)
+      if (change.action === 'undo') return rpc('scale_undo', { p_token: token, p_entry_id: change.entryId })
       if (change.action === 'link') {
         return rpc('scale_link_barcode', { p_token: token, p_barcode: change.barcode, p_food_id: change.foodId })
       }
@@ -87,6 +95,8 @@ export default {
         p_carbs: per?.carbs ?? 0,
         p_fat: per?.fat ?? 0,
         p_pack_size: found?.found ? found.pack.grams : null,
+        p_unit: change.unit ?? 'g',
+        p_piece_grams: change.pieceGrams ?? null,
       })
     }
 
