@@ -1,4 +1,4 @@
-// The 7" screen (ESP32-8048S070C RGB panel) and its GT911 touch chip.
+// The screen (5" ESP32-8048S050C or 7" ESP32-8048S070C, picked in config.h) and its GT911 touch chip.
 // For another panel, change this file and SCREEN_W / SCREEN_H in config.h: the screens scale to fit.
 #pragma once
 #include <Arduino.h>
@@ -32,36 +32,68 @@ class Display : public lgfx::LGFX_Device {
     {
       auto cfg = bus.config();
       cfg.panel = &panel;
-      // ESP32-8048S070C (7"). Pins and timings from the board's published definition.
-      cfg.pin_d0 = GPIO_NUM_14;   // blue
-      cfg.pin_d1 = GPIO_NUM_21;
-      cfg.pin_d2 = GPIO_NUM_47;
-      cfg.pin_d3 = GPIO_NUM_48;
-      cfg.pin_d4 = GPIO_NUM_45;
+#if BOARD == BOARD_7_INCH
+      // ESP32-8048S070C (7")
+      cfg.pin_d0 = GPIO_NUM_15;   // blue
+      cfg.pin_d1 = GPIO_NUM_7;
+      cfg.pin_d2 = GPIO_NUM_6;
+      cfg.pin_d3 = GPIO_NUM_5;
+      cfg.pin_d4 = GPIO_NUM_4;
       cfg.pin_d5 = GPIO_NUM_9;    // green
       cfg.pin_d6 = GPIO_NUM_46;
       cfg.pin_d7 = GPIO_NUM_3;
       cfg.pin_d8 = GPIO_NUM_8;
       cfg.pin_d9 = GPIO_NUM_16;
       cfg.pin_d10 = GPIO_NUM_1;
-      cfg.pin_d11 = GPIO_NUM_15;  // red
-      cfg.pin_d12 = GPIO_NUM_7;
-      cfg.pin_d13 = GPIO_NUM_6;
-      cfg.pin_d14 = GPIO_NUM_5;
-      cfg.pin_d15 = GPIO_NUM_4;
+      cfg.pin_d11 = GPIO_NUM_14;  // red
+      cfg.pin_d12 = GPIO_NUM_21;
+      cfg.pin_d13 = GPIO_NUM_47;
+      cfg.pin_d14 = GPIO_NUM_48;
+      cfg.pin_d15 = GPIO_NUM_45;
       cfg.pin_henable = GPIO_NUM_41;
       cfg.pin_vsync = GPIO_NUM_40;
       cfg.pin_hsync = GPIO_NUM_39;
       cfg.pin_pclk = GPIO_NUM_42;
       cfg.freq_write = 12500000;
-      cfg.hsync_polarity = 0;
       cfg.hsync_front_porch = 210;
       cfg.hsync_pulse_width = 30;
       cfg.hsync_back_porch = 16;
-      cfg.vsync_polarity = 0;
       cfg.vsync_front_porch = 22;
       cfg.vsync_pulse_width = 13;
       cfg.vsync_back_porch = 10;
+#else
+      // ESP32-8048S050C (5")
+      cfg.pin_d0 = GPIO_NUM_8;    // blue
+      cfg.pin_d1 = GPIO_NUM_3;
+      cfg.pin_d2 = GPIO_NUM_46;
+      cfg.pin_d3 = GPIO_NUM_9;
+      cfg.pin_d4 = GPIO_NUM_1;
+      cfg.pin_d5 = GPIO_NUM_5;    // green
+      cfg.pin_d6 = GPIO_NUM_6;
+      cfg.pin_d7 = GPIO_NUM_7;
+      cfg.pin_d8 = GPIO_NUM_15;
+      cfg.pin_d9 = GPIO_NUM_16;
+      cfg.pin_d10 = GPIO_NUM_4;
+      cfg.pin_d11 = GPIO_NUM_45;  // red
+      cfg.pin_d12 = GPIO_NUM_48;
+      cfg.pin_d13 = GPIO_NUM_47;
+      cfg.pin_d14 = GPIO_NUM_21;
+      cfg.pin_d15 = GPIO_NUM_14;
+      cfg.pin_henable = GPIO_NUM_40;
+      cfg.pin_vsync = GPIO_NUM_41;
+      cfg.pin_hsync = GPIO_NUM_39;
+      cfg.pin_pclk = GPIO_NUM_42;
+      cfg.freq_write = 16000000;
+      cfg.hsync_front_porch = 8;
+      cfg.hsync_pulse_width = 4;
+      cfg.hsync_back_porch = 8;
+      cfg.vsync_front_porch = 8;
+      cfg.vsync_pulse_width = 4;
+      cfg.vsync_back_porch = 8;
+#endif
+      // Both boards: pins and timings from their published definitions.
+      cfg.hsync_polarity = 0;
+      cfg.vsync_polarity = 0;
       cfg.pclk_active_neg = 1;
       cfg.pclk_idle_high = 0;
       bus.config(cfg);

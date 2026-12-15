@@ -1,10 +1,16 @@
 // Pins and settings for the open-macros kitchen scale.
-// Board: ESP32-8048S070C (ESP32-S3, 7" 800 x 480 capacitive touchscreen).
+// Which screen board. Both are ESP32-S3, 800 x 480, capacitive touch, with the same
+// free pins, so only the panel settings in display.h change.
+#define BOARD_5_INCH 5   // ESP32-8048S050C
+#define BOARD_7_INCH 7   // ESP32-8048S070C
+#ifndef BOARD
+#define BOARD BOARD_5_INCH
+#endif
 #pragma once
 
 // I2C bus shared by the touchscreen (GT911) and the load-cell board (NAU7802).
 // The load-cell board plugs into P3: IO19 is SDA, IO20 is SCL.
-// The touch chip's INT pin is not connected on this board (it is polled), so IO18 is free.
+// The touch chip's INT pin is not connected on either board (it is polled), so IO18 is free.
 const int PIN_I2C_SDA = 19;
 const int PIN_I2C_SCL = 20;
 const int PIN_TOUCH_RESET = 38;

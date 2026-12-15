@@ -8,7 +8,7 @@ Track what you eat each day, with calories and macros. Built to use on a phone, 
 - Tick a few entries to save them as a meal you can log in one go
 - Keep track of your stock: scan what you buy and pick its expiry date. Logging food takes it off by itself, and Today shows what's expiring soon and what's running low
 - Different brands of the same thing (rice, pasta) count as one item: the first scan of a new barcode asks which item it is
-- Optional kitchen scale: a 7" touchscreen food tracker that weighs and scans. It works on its own from a microSD card, and with a token from Settings it syncs with the app. See [docs/kitchen-scale.md](docs/kitchen-scale.md)
+- Optional kitchen scale: a 5" touchscreen food tracker that weighs and scans. It works on its own from a microSD card, and with a token from Settings it syncs with the app. See [docs/kitchen-scale.md](docs/kitchen-scale.md)
 - Each entry keeps its own numbers, so editing a food never changes your history
 - Days reset at midnight
 - Sign in with Google; only your account can use it
