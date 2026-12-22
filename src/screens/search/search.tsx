@@ -243,7 +243,7 @@ export function Search() {
 
         {!loading && !foods.isError && shopResults.length > 0 && (
           <>
-            <h2 className={`mb-2 text-[13px] font-medium text-muted ${results.length > 0 ? 'mt-5' : 'mt-1'}`}>From Dunnes</h2>
+            <h2 className={`mb-2 text-[13px] font-medium text-muted ${results.length > 0 ? 'mt-5' : 'mt-1'}`}>Ready to add</h2>
             {saveFood.isError && (
               <p role="alert" className="mb-2 rounded-[20px] bg-card px-4 py-3.5 text-[15px]">
                 Couldn’t add that food. Check your connection and try again.
