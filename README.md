@@ -5,6 +5,7 @@ Track what you eat each day, with calories and macros. Built to use on a phone, 
 - Rings show the calories, protein, carbs and fat you have left today
 - Type foods in once from the label, in grams or pieces, then reuse them
 - Scan a barcode to add a packaged food: it's looked up in [Open Food Facts](https://world.openfoodfacts.org) and fills in the form for you to check
+- Search also finds common Dunnes Stores foods. Tap one and it's added to your library with its numbers
 - Tick a few entries to save them as a meal you can log in one go
 - Keep track of your stock: scan what you buy and pick its expiry date. Logging food takes it off by itself, and Today shows what's expiring soon and what's running low
 - Different brands of the same thing (rice, pasta) count as one item: the first scan of a new barcode asks which item it is
