@@ -53,9 +53,18 @@ const DUNNES_ROWS: Row[] = [
   ['Light Oven Chips', '5099874295853', null, 118, 1.9, 21, 2.3],
 ]
 
-export const DUNNES_FOODS: FoodDraft[] = DUNNES_ROWS.map(
+// Foods from other brands, collected the same way.
+const OTHER_ROWS: Row[] = [
+  // Dry powder. A full serving is 280 g (4 scoops). The barcode is the Cookies & Cream 2.27 kg bag.
+  ['Mutant Mass', '0627933026800', 2270, 393, 20, 72.9, 2.1],
+]
+
+export const SHOP_FOODS: FoodDraft[] = [
+  ...DUNNES_ROWS.map(([name, ...rest]): Row => [`Dunnes ${name}`, ...rest]),
+  ...OTHER_ROWS,
+].map(
   ([name, barcode, packSize, kcal, protein, carbs, fat]) => ({
-    name: `Dunnes ${name}`,
+    name,
     unit: 'g',
     pieceName: null,
     barcode,
@@ -84,7 +93,7 @@ function inLibrary(shopFood: FoodDraft, foods: Food[]): boolean {
 export function searchShopFoods(query: string, foods: Food[]): FoodDraft[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
-  return DUNNES_FOODS.filter((shopFood) => {
+  return SHOP_FOODS.filter((shopFood) => {
     const name = shopFood.name.toLowerCase()
     return words.every((word) => name.includes(word)) && !inLibrary(shopFood, foods)
   })
