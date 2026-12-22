@@ -3,11 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '@/components/icon/icon'
 import { RoundButton } from '@/components/round-button/round-button'
 import { lookupBarcode } from '@/lib/barcode-lookup'
-import { useFoods, useMeals, useRecentEntries } from '@/lib/data/queries'
+import { useFoods, useMeals, useRecentEntries, useSaveFood } from '@/lib/data/queries'
 import { findByBarcode, lastAmount, mealFoods, mostLogged, searchLibrary, type LibraryItem } from '@/lib/library'
 import { addMacros, formatAmount, formatKcal, macrosFor, pieceLabel, toEntryItem, ZERO } from '@/lib/macros'
 import { dayFromParams, newFoodPath, todayPath } from '@/lib/routes'
-import type { Entry, Food, Meal } from '@/lib/types'
+import { searchShopFoods } from '@/lib/shop-foods'
+import type { Entry, Food, FoodDraft, Meal } from '@/lib/types'
 import { LogFoodSheet } from '@/screens/log-food-sheet/log-food-sheet'
 import { LogMealSheet } from '@/screens/log-meal-sheet/log-meal-sheet'
 import { BarcodeScanner } from '@/screens/barcode-scanner/barcode-scanner'
@@ -71,6 +72,7 @@ export function Search() {
 
   const foods = useFoods()
   const meals = useMeals()
+  const saveFood = useSaveFood()
   const recent = useRecentEntries()
   const foodList = useMemo(() => foods.data ?? [], [foods.data])
   const mealList = useMemo(() => meals.data ?? [], [meals.data])
@@ -87,6 +89,12 @@ export function Search() {
       meal,
       items: mealFoods(meal, foodList).map(({ food, amount }) => toEntryItem(food, amount)),
     })
+
+  // Picking a shop food puts it in your library first, so it can be logged and stocked like any other.
+  const addShopFood = (draft: FoodDraft) => {
+    if (saveFood.isPending) return
+    saveFood.mutate(draft, { onSuccess: openFood })
+  }
 
   // Coming back from New food with ?log=<id>: that food's sheet opens straight away.
   const logFood = params.get('log') && !logDismissed && !recent.isPending
@@ -129,6 +137,7 @@ export function Search() {
   const results: LibraryItem[] = query.trim()
     ? searchLibrary(query, foodList, mealList)
     : mostLogged(recentList, foodList, mealList)
+  const shopResults = searchShopFoods(query, foodList)
   const done = () => navigate(todayPath(day), { viewTransition: true })
   const loading = foods.isPending || meals.isPending
   const newFoodLink = newFoodPath(day, query.trim())
@@ -183,9 +192,11 @@ export function Search() {
             )}
           </div>
         )}
-        <h2 className="mt-1 mb-2 text-[13px] font-medium text-muted">
-          {query.trim() ? 'Foods and meals' : 'Most logged'}
-        </h2>
+        {(results.length > 0 || shopResults.length === 0) && (
+          <h2 className="mt-1 mb-2 text-[13px] font-medium text-muted">
+            {query.trim() ? 'Foods and meals' : 'Most logged'}
+          </h2>
+        )}
 
         {foods.isError || meals.isError ? (
           <p className="rounded-[20px] bg-card px-4 py-6 text-center text-[15px]">
@@ -224,10 +235,34 @@ export function Search() {
               )
             })}
           </ul>
-        ) : (
+        ) : shopResults.length > 0 ? null : (
           <p className="rounded-[20px] bg-card px-4 py-6 text-center text-[15px]">
             {query.trim() ? `Nothing called “${query.trim()}” yet.` : 'Your library is empty.'}
           </p>
+        )}
+
+        {!loading && !foods.isError && shopResults.length > 0 && (
+          <>
+            <h2 className={`mb-2 text-[13px] font-medium text-muted ${results.length > 0 ? 'mt-5' : 'mt-1'}`}>From Dunnes</h2>
+            {saveFood.isError && (
+              <p role="alert" className="mb-2 rounded-[20px] bg-card px-4 py-3.5 text-[15px]">
+                Couldn’t add that food. Check your connection and try again.
+              </p>
+            )}
+            <ul className="overflow-hidden rounded-[20px] bg-card">
+              {shopResults.map((food, index) => (
+                <ResultRow
+                  index={index}
+                  key={food.name}
+                  title={food.name}
+                  isMeal={false}
+                  detail={`Per 100 g · P ${food.protein} · C ${food.carbs} · F ${food.fat}`}
+                  kcal={food.kcal}
+                  onOpen={() => addShopFood(food)}
+                />
+              ))}
+            </ul>
+          </>
         )}
 
         <Link
